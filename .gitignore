@@ -1,0 +1,20 @@
+# Binaries
+/burnmint
+/burnmint.exe
+/dist/
+
+# Go
+*.test
+*.out
+go.work
+go.work.sum
+
+# Local configuration
+.env
+.claude/settings.local.json
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

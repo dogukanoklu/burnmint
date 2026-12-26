@@ -1,0 +1,1 @@
+{"type":"assistant","timestamp":"2026-01-10T09:05:00.000Z","cwd":"/home/dev/sample-app","requestId":"req_a","message":{"id":"msg_a","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"tool_use","id":"tool_a","name":"Grep","input":{}}],"usage":{"input_tokens":1,"output_tokens":1,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}}}
