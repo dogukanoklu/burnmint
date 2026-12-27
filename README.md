@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/brand/logo-wordmark-v2-animated.svg" alt="burnmint" width="420" /></p>
+
 # burnmint
 
 See where your AI coding assistant tokens go. `burnmint` reads the session logs
