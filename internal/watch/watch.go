@@ -50,6 +50,8 @@ type Config struct {
 	Options      provider.ParseOptions
 	AlertCost    float64 // USD; zero disables the alert
 	AlertContext int64   // tokens; zero disables the alert
+	// Skipped is called once for each version of a log that cannot be read.
+	Skipped func(error)
 }
 
 type signature struct {
@@ -68,17 +70,18 @@ type sessionState struct {
 type Watcher struct {
 	config  Config
 	states  map[string]*sessionState // keyed by log path
+	failed  map[string]signature     // unreadable logs
 	current string                   // path of the watched log
 	waiting bool
 }
 
 // New returns a Watcher.
 func New(config Config) *Watcher {
-	return &Watcher{config: config, states: make(map[string]*sessionState)}
+	return &Watcher{config: config, states: make(map[string]*sessionState), failed: make(map[string]signature)}
 }
 
 // Run polls at the given interval and passes events to emit until ctx is
-// canceled, which is not an error, or until polling or emit fails.
+// canceled, which is not an error, or until discovery or emit fails.
 func (w *Watcher) Run(ctx context.Context, interval time.Duration, emit func(Event) error) error {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -100,8 +103,9 @@ func (w *Watcher) Run(ctx context.Context, interval time.Duration, emit func(Eve
 	}
 }
 
-// Poll checks for changes once. It parses the log only if its modification
-// time or size changed.
+// Poll checks for changes once. It parses a log only if its modification time
+// or size changed. Unreadable logs are passed over, except that the watched one
+// is kept, because it was readable before and is probably being written.
 func (w *Watcher) Poll() ([]Event, error) {
 	files, err := w.config.Discover()
 	if err != nil {
@@ -117,38 +121,51 @@ func (w *Watcher) Poll() ([]Event, error) {
 	}
 	w.waiting = false
 
-	file := files[0]
-	sig := signature{file.ModTime, file.Size}
-	state := w.states[file.Path]
-	if state != nil && file.Path == w.current && state.signature == sig {
-		return nil, nil
+	for _, file := range files {
+		sig := signature{file.ModTime, file.Size}
+		if file.Path == w.current && w.states[file.Path].signature == sig {
+			return nil, nil
+		}
+		if failed, ok := w.failed[file.Path]; !ok || failed != sig {
+			session, err := file.Parse(w.config.Options)
+			if err == nil {
+				delete(w.failed, file.Path)
+				return w.update(file.Path, sig, analytics.AnalyzeSession(session, w.config.Prices)), nil
+			}
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil, nil // deleted since it was listed
+			}
+			w.failed[file.Path] = sig
+			if w.config.Skipped != nil {
+				w.config.Skipped(err)
+			}
+		}
+		if file.Path == w.current {
+			return nil, nil
+		}
 	}
+	return nil, nil
+}
 
-	session, err := file.Parse(w.config.Options)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil // deleted since it was listed
-	}
-	if err != nil {
-		return nil, err
-	}
-	stats := analytics.AnalyzeSession(session, w.config.Prices)
-
+// update makes the log at path the watched one and reports what changed.
+func (w *Watcher) update(path string, sig signature, stats analytics.SessionStats) []Event {
+	state := w.states[path]
 	var events []Event
 	switch {
 	case state == nil || len(stats.Turns) < len(state.stats.Turns):
 		// Logs only grow, so fewer turns mean that the log was replaced.
 		state = &sessionState{}
-		w.states[file.Path] = state
+		w.states[path] = state
 		events = append(events, Event{Kind: Started, Session: stats})
 	default:
-		if file.Path != w.current {
+		if path != w.current {
 			events = append(events, Event{Kind: Resumed, Session: stats})
 		}
 		if added := len(state.stats.Turns); len(stats.Turns) > added {
 			events = append(events, Event{Kind: Updated, Session: stats, Delta: w.delta(stats.Turns, added)})
 		}
 	}
-	w.current = file.Path
+	w.current = path
 	state.signature = sig
 	state.stats = stats
 
@@ -160,7 +177,7 @@ func (w *Watcher) Poll() ([]Event, error) {
 		state.contextAlerted = true
 		events = append(events, Event{Kind: ContextAlert, Session: stats})
 	}
-	return events, nil
+	return events
 }
 
 // delta summarizes turns[from:].

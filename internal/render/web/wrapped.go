@@ -226,7 +226,7 @@ func newCardView(d Data) (cardView, error) {
 		Generated:     l.Time(d.Generated.In(d.Location)),
 		Date:          l.Date(d.Generated.In(d.Location)),
 		TurnsTitle:    capitalize(l, noun(sum.Turns, text.Turn)),
-		SummaryTitle:  fmt.Sprintf(t.SummaryTitleFormat, l.Isolate(capitalize(l, d.Provider))),
+		SummaryTitle:  fmt.Sprintf(t.SummaryTitleFormat, l.Isolate(capitalize(l, d.source()))),
 		Leader:        fmt.Sprintf(t.LeaderFormat, topics[0].Name),
 		CostLabel:     t.TotalCost,
 	}
@@ -336,16 +336,16 @@ func (v *cardView) addAwards(topics []topic) {
 }
 
 func (v *cardView) addPersona(d Data) error {
-	badges, err := d.badges()
-	if err != nil {
-		return err
-	}
+	badges := persona.Assign(d.Summary, d.Tools)
 	if len(badges) == 0 {
 		v.Persona = cardPersona{Name: v.T.PersonaNone, Description: v.Locale.Text.NoBadges}
 		return nil
 	}
-	v.Persona = cardPersona{Name: badges[0].Name, Description: badges[0].Description, Icon: badges[0].Icon}
-	v.Persona.Moon = persona.Assign(d.Summary, d.Tools)[0] == persona.MidnightCompiler
+	b, err := d.badge(badges[0])
+	if err != nil {
+		return err
+	}
+	v.Persona = cardPersona{Name: b.Name, Description: b.Description, Icon: b.Icon, Moon: badges[0] == persona.MidnightCompiler}
 	return nil
 }
 

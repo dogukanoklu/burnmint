@@ -43,14 +43,14 @@ func SessionsCSV(w io.Writer, sessions []analytics.SessionStats, loc *time.Locat
 			s.LastActiveAt.In(loc).Format(timeLayout), s.ID, len(s.Turns), s.PeakContext,
 			s.Over200k, s.Compactions, u.OutputTokens, u.CacheWriteTokens, u.CacheReadTokens,
 			round(analytics.CacheHitPercent(u), 2), u.Total(), c.Cost, c.CacheSaved, s.Project,
-			s.Over150k, s.CacheMisses, u.InputTokens, u.CacheWrite1hTokens, c.Partial,
+			s.Over150k, s.CacheMisses, u.InputTokens, u.CacheWrite1hTokens, c.Partial, s.Provider,
 		}
 	}
 	return writeCSV(w, []string{
 		"date", "session_id", "turns", "peak_ctx",
 		"over_200k", "compactions", "out", "cache_write", "cache_read",
 		"hit_pct", "total", "cost_usd", "cache_saved_usd", "project",
-		"over_150k", "cache_misses", "input", "cache_write_1h", "cost_is_partial",
+		"over_150k", "cache_misses", "input", "cache_write_1h", "cost_is_partial", "provider",
 	}, rows)
 }
 

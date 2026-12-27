@@ -37,6 +37,12 @@ func New(root string) *Provider {
 // Name implements provider.Provider.
 func (p *Provider) Name() string { return providerName }
 
+// Title implements provider.Provider.
+func (p *Provider) Title() string { return "Claude Code" }
+
+// At implements provider.Provider.
+func (p *Provider) At(root string) provider.Provider { return New(root) }
+
 func (p *Provider) rootDir() (string, error) {
 	if p.root != "" {
 		return p.root, nil
@@ -128,7 +134,6 @@ func projectFolder(root, path string) string {
 var (
 	nonAlphanumeric = regexp.MustCompile(`[^a-zA-Z0-9]`)
 	driveFolder     = regexp.MustCompile(`^([a-zA-Z])--(.*)$`)
-	drivePath       = regexp.MustCompile(`^[a-zA-Z]:[\\/]`)
 )
 
 // encodePath returns the lowercase form of the folder name that Claude Code
@@ -154,7 +159,7 @@ func guessProject(folder string) string {
 	if err != nil || home == "" {
 		return decodeFolder(folder)
 	}
-	home = normalizePath(filepath.Clean(home))
+	home = provider.NormalizePath(filepath.Clean(home))
 	key := encodePath(home)
 	switch name := strings.ToLower(folder); {
 	case name == key:
@@ -164,13 +169,4 @@ func guessProject(folder string) string {
 	default:
 		return decodeFolder(folder)
 	}
-}
-
-// normalizePath gives Windows paths an uppercase drive and forward slashes, so
-// that one directory always yields one project name.
-func normalizePath(path string) string {
-	if !drivePath.MatchString(path) {
-		return path
-	}
-	return strings.ToUpper(path[:1]) + strings.ReplaceAll(path[1:], `\`, "/")
 }

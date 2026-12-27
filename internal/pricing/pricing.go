@@ -8,6 +8,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"burnmint/internal/model"
 )
@@ -49,6 +50,23 @@ type Tier struct {
 type Price struct {
 	Base  Rates
 	Tiers []Tier // in ascending order of AboveTokens
+	// Next replaces the price for turns from its date on. It covers price
+	// changes announced in advance.
+	Next *Change
+}
+
+// Change is a price that applies from a date on.
+type Change struct {
+	From time.Time
+	Price
+}
+
+// on returns the price at the given time. Undated turns get the first price.
+func (p Price) on(at time.Time) Price {
+	for p.Next != nil && !at.Before(p.Next.From) {
+		p = p.Next.Price
+	}
+	return p
 }
 
 // RatesFor returns the rates for a turn with the given context size. They
@@ -139,7 +157,7 @@ func (t *Table) Estimate(turns []model.Turn) Estimate {
 			unpriced[turn.Model] = true
 			continue
 		}
-		r := p.RatesFor(turn.Usage.Context())
+		r := p.on(turn.Timestamp).RatesFor(turn.Usage.Context())
 		e.Cost += r.cost(turn.Usage)
 		e.CacheSaved += r.cacheSaved(turn.Usage)
 	}

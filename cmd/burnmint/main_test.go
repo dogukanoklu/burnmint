@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/csv"
 	"encoding/json"
 	"image/gif"
@@ -15,6 +16,7 @@ import (
 	"burnmint/internal/analytics"
 	"burnmint/internal/provider"
 	"burnmint/internal/provider/claude"
+	"burnmint/internal/sqlite/sqlitetest"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -61,6 +63,10 @@ func TestParseArgsErrors(t *testing.T) {
 		"wrapped -o card.svg":  "must name a directory",
 		"wrapped --theme neon": "must be original or burnmint",
 		"wrapped --lang xx":    "unsupported language",
+		"all --provider vim":   "want antigravity or claude",
+		"all --logs claude":    "must have the form NAME=DIR",
+		"all --logs vim=.":     "unknown tool",
+		"all --logs claude=no": "is not a directory",
 	} {
 		if _, err := parseArgs(strings.Fields(args)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("parseArgs(%q) error = %v, want it to contain %q", args, err, want)
@@ -194,6 +200,7 @@ func TestWrappedImages(t *testing.T) {
 	if _, err := findBrowser(); err != nil {
 		t.Skip(err)
 	}
+	t.Parallel()
 	dir := t.TempDir()
 	runFixture(t, "wrapped -f png,jpeg,gif -o "+dir) // fails unless all images have the right size
 	for pattern, want := range map[string]int{"*.png": 12, "*.jpeg": 12, "*.gif": 2} {
@@ -273,6 +280,149 @@ func TestWrappedWithoutBrowser(t *testing.T) {
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Error("-f png: output was written despite the error")
 	}
+}
+
+var fixtureLogs = "--logs claude=" + filepath.Join("..", "..", "testdata", "claude", "projects") +
+	" --logs antigravity=" + filepath.Join("..", "..", "testdata", "antigravity")
+
+func TestProviders(t *testing.T) {
+	for args, want := range map[string]struct{ contains, lacks string }{
+		"sessions -n 99":                         {"antigravity", ""},
+		"sessions -n 99 --provider antigravity":  {"/home/dev/tide-api", "sample-app"},
+		"sessions -n 99 --provider CLAUDE":       {"sample-app", "tide-api"},
+		"tools --provider antigravity":           {"763 calls across 13 sessions", "Bash"},
+		"all --model gemini-3.5 --csv":           {"2026-11-26", "2026-12"},
+		"latest -s e0082857 --model gemini-3.8 ": {"gemini-3.8-flash", "skipped"},
+	} {
+		var stdout, stderr bytes.Buffer
+		if code := run(t.Context(), strings.Fields(args+" "+fixtureLogs), &stdout, &stderr); code != exitOK {
+			t.Fatalf("%s: exit code %d: %s", args, code, &stderr)
+		}
+		out := stdout.String()
+		if !strings.Contains(out, want.contains) || want.lacks != "" && strings.Contains(out, want.lacks) {
+			t.Errorf("%s: want output with %q and without %q:\n%s", args, want.contains, want.lacks, out)
+		}
+	}
+}
+
+// runLogs runs a command on the logs of both tools below testdata.
+func runLogs(t *testing.T, args string) (stdout, stderr string) {
+	t.Helper()
+	var out, warnings bytes.Buffer
+	if code := run(t.Context(), strings.Fields(args+" "+fixtureLogs), &out, &warnings); code != exitOK {
+		t.Fatalf("%s: exit code %d: %s", args, code, &warnings)
+	}
+	return out.String(), warnings.String()
+}
+
+func TestSelectProviders(t *testing.T) {
+	names := func(args string) string {
+		cfg, err := parseArgs(strings.Fields(args))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, p := range cfg.selectProviders() {
+			names = append(names, p.Name())
+		}
+		return strings.Join(names, " ")
+	}
+	for args, want := range map[string]string{
+		"all": "antigravity claude", "all --provider Claude": "claude", "--provider claude --provider antigravity all": "antigravity",
+	} {
+		if got := names(args); got != want {
+			t.Errorf("providers of %q = %q, want %q", args, got, want)
+		}
+	}
+
+	// A folder replaces only the logs of its own tool, and the last one counts.
+	empty := t.TempDir()
+	logs := fixtureLogs + " --logs CLAUDE=" + empty
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), strings.Fields("sessions -n 99 "+logs), &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit code %d: %s", code, &stderr)
+	}
+	if out := stdout.String(); strings.Contains(out, "sample-app") || !strings.Contains(out, "tide-api") {
+		t.Errorf("sessions with an empty Claude folder:\n%s", out)
+	}
+	if code := run(t.Context(), strings.Fields("sessions --provider claude "+logs), io.Discard, &stderr); code != exitError || !strings.Contains(stderr.String(), errNoFiles.Error()) {
+		t.Errorf("an empty folder: exit code %d, %s", code, &stderr)
+	}
+}
+
+// Gemini 3.5 Flash has no published price. Its usage must never look free.
+func TestUnpricedUsage(t *testing.T) {
+	if out, _ := runLogs(t, "projects --provider antigravity"); !strings.Contains(out, "~$") {
+		t.Errorf("projects: a partial cost lacks the mark ~:\n%s", out)
+	}
+	for _, command := range []string{"projects", "all", "latest -s 05c6f77b"} {
+		out, _ := runLogs(t, command+" --provider antigravity --model gemini-3.5-flash")
+		if !strings.Contains(out, "n/a") || strings.Contains(out, "$0.00") {
+			t.Errorf("%s: unpriced usage is not shown as n/a:\n%s", command, out)
+		}
+	}
+	out, _ := runLogs(t, "all --provider antigravity --model gemini-3.5-flash --json")
+	var sum struct {
+		Cost    float64 `json:"estimated_cost_usd"`
+		Partial bool    `json:"cost_is_partial"`
+		Tokens  int64   `json:"total_tokens"`
+	}
+	if err := json.Unmarshal([]byte(out), &sum); err != nil || sum.Cost != 0 || !sum.Partial || sum.Tokens == 0 {
+		t.Errorf("JSON of unpriced usage = %+v, error %v; want a partial cost of 0", sum, err)
+	}
+
+	prices := filepath.Join(t.TempDir(), "prices.json")
+	const rates = `{"gemini-3.5-flash": {"input_tokens": 1, "output_tokens": 1, "cache_creation_input_tokens": 1, "cache_read_input_tokens": 1}}`
+	if err := os.WriteFile(prices, []byte(rates), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := runLogs(t, "projects --provider antigravity --prices "+prices); strings.Contains(out, "~$") || strings.Contains(out, "n/a") {
+		t.Errorf("--prices does not complete the costs:\n%s", out)
+	}
+}
+
+// Antigravity logs do not record cache writes, so misses show as input.
+func TestAntigravityCacheMisses(t *testing.T) {
+	out, _ := runLogs(t, "all --provider antigravity --json")
+	var sum struct {
+		Misses      int `json:"cache_misses"`
+		Compactions int `json:"compactions"`
+	}
+	if err := json.Unmarshal([]byte(out), &sum); err != nil || sum.Misses != 30 || sum.Compactions != 5 {
+		t.Errorf("%+v, error %v; want 30 misses and 5 compactions", sum, err)
+	}
+}
+
+func TestAntigravityProjectOnly(t *testing.T) {
+	claudeLogs, err := filepath.Abs(filepath.Join("..", "..", "testdata", "claude", "projects"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, work := t.TempDir(), t.TempDir()
+	field := func(number byte, content string) string {
+		return string(binary.AppendUvarint([]byte{number<<3 | 2}, uint64(len(content)))) + content
+	}
+	dir := filepath.Join(root, "antigravity", "conversations")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for id, folder := range map[string]string{"11111111": work, "22222222": root} {
+		uri := "file:///" + strings.TrimPrefix(filepath.ToSlash(folder), "/")
+		call := field(1, field(4, "\x10\x64")) // 100 input tokens
+		sqlitetest.Write(t, filepath.Join(dir, id+".db"),
+			sqlitetest.Table{Name: "trajectory_metadata_blob", SQL: "CREATE TABLE trajectory_metadata_blob (data blob)", Rows: [][]any{{field(1, field(1, uri))}}},
+			sqlitetest.Table{Name: "gen_metadata", SQL: "CREATE TABLE gen_metadata (data blob)", Rows: [][]any{{call}}})
+	}
+	t.Chdir(work)
+	var stdout, stderr bytes.Buffer
+	args := []string{"sessions", "-p", "--logs", "antigravity=" + root, "--logs", "claude=" + claudeLogs}
+	if code := run(t.Context(), args, &stdout, &stderr); code != exitOK || stderr.Len() > 0 {
+		t.Fatalf("exit code %d: %s", code, &stderr)
+	}
+	if out := stdout.String(); !strings.Contains(out, "11111111") || strings.Contains(out, "22222222") || strings.Contains(out, "sample-app") {
+		t.Errorf("sessions of the current project:\n%s", out)
+	}
+	t.Chdir(root) // Windows cannot remove the current directory
 }
 
 func TestProjectFallbackWarns(t *testing.T) {

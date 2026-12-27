@@ -42,8 +42,8 @@ type Text struct {
 	Overview string
 
 	GeneratedFormat string
-	DailyTokens     string
-	WeeklyTokens    string
+	DailyUsage      string
+	WeeklyUsage     string
 	ShowTable       string
 	Badges          string
 	Sessions        string
@@ -74,10 +74,35 @@ type Text struct {
 	More           string
 	Metrics        string
 
+	// Filters and analyses of the report.
+	Source          string
+	All             string
+	AllProjects     string
+	AllModels       string
+	Period          string
+	From            string
+	To              string
+	Reset           string
+	NoMatches       string
+	Comparison      string
+	CostPerMillion  string
+	Compactions     string
+	CacheContext    string
+	TokenMix        string
+	Input           string
+	CacheTrend      string
+	ContextSizes    string
+	LargestContexts string
+	ContextHistory  string
+	ShowMore        string
+	BadgeScope      string
+	CardScope       string
+	NeedsScript     string
+
 	Day Noun
 
 	BadgeTexts map[persona.Badge]BadgeText
-	Cards      CardText
+	Cards      CardText `json:"-"`
 }
 
 var locales = []*Locale{english, turkish, kurmanji, sorani}
@@ -119,8 +144,8 @@ var english = &Locale{
 		Session:         Noun{"session", "sessions"},
 		Overview:        "Overview",
 		GeneratedFormat: "Generated %s",
-		DailyTokens:     "Tokens per day",
-		WeeklyTokens:    "Tokens per week",
+		DailyUsage:      "Usage per day",
+		WeeklyUsage:     "Usage per week",
 		ShowTable:       "Show as table",
 		Badges:          "Persona badges",
 		Sessions:        "Sessions",
@@ -148,6 +173,29 @@ var english = &Locale{
 		Less:            "less",
 		More:            "more",
 		Metrics:         "Details",
+		Source:          "source",
+		All:             "All",
+		AllProjects:     "All projects",
+		AllModels:       "All models",
+		Period:          "Period",
+		From:            "From",
+		To:              "To",
+		Reset:           "Reset filters",
+		NoMatches:       "No usage matches these filters.",
+		Comparison:      "Sources compared",
+		CostPerMillion:  "cost per 1M tokens",
+		Compactions:     "compactions",
+		CacheContext:    "Cache and context",
+		TokenMix:        "Token mix",
+		Input:           "uncached input",
+		CacheTrend:      "Cache hit rate over time",
+		ContextSizes:    "Context per turn",
+		LargestContexts: "Largest contexts",
+		ContextHistory:  "Context during the session",
+		ShowMore:        "Show more",
+		BadgeScope:      "Badges cover the full period and change only with the source.",
+		CardScope:       "The cards cover the whole report, whatever the filters.",
+		NeedsScript:     "The charts, tables, and filters need JavaScript.",
 		Day:             Noun{"day", "days"},
 		Cards:           englishCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
@@ -163,7 +211,7 @@ var english = &Locale{
 var turkish = &Locale{
 	Code:    "tr",
 	decimal: ",", group: ".",
-	thousand: " bin", million: "M", billion: " milyar",
+	thousand: " bin", million: " Mn", billion: " Mr",
 	percentLeading: true,
 	months: [12]string{
 		"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -181,7 +229,7 @@ var turkish = &Locale{
 		CacheWrite:      "önbelleğe yazma",
 		CacheRead:       "önbellekten okuma",
 		CacheHit:        "önbellek isabeti",
-		CacheMisses:     "önbellek kaçağı",
+		CacheMisses:     "önbellek ıskası",
 		TopSession:      "en pahalı oturum",
 		TopTurn:         "en pahalı tur",
 		TopModel:        "en çok kullanılan model",
@@ -194,8 +242,8 @@ var turkish = &Locale{
 		Session:         Noun{"oturum", "oturum"},
 		Overview:        "Genel bakış",
 		GeneratedFormat: "Oluşturulma: %s",
-		DailyTokens:     "Günlük token",
-		WeeklyTokens:    "Haftalık token",
+		DailyUsage:      "Günlük kullanım",
+		WeeklyUsage:     "Haftalık kullanım",
 		ShowTable:       "Tablo olarak göster",
 		Badges:          "Kişilik rozetleri",
 		Sessions:        "Oturumlar",
@@ -208,7 +256,7 @@ var turkish = &Locale{
 		Context:         "bağlam",
 		Details:         "Ayrıntıları göster",
 		CostliestTurns:  "En pahalı turlar",
-		NoCacheMisses:   "Önbellek kaçağı yok.",
+		NoCacheMisses:   "Önbellek ıskası yok.",
 		Activity:        "Etkinlik",
 		Largest:         "Öne çıkan projeler",
 		ActiveDays:      "etkin gün",
@@ -223,6 +271,29 @@ var turkish = &Locale{
 		Less:            "az",
 		More:            "çok",
 		Metrics:         "Ayrıntılar",
+		Source:          "kaynak",
+		All:             "Tümü",
+		AllProjects:     "Tüm projeler",
+		AllModels:       "Tüm modeller",
+		Period:          "Dönem",
+		From:            "Başlangıç",
+		To:              "Bitiş",
+		Reset:           "Filtreleri sıfırla",
+		NoMatches:       "Bu filtrelerle eşleşen kullanım yok.",
+		Comparison:      "Kaynak karşılaştırması",
+		CostPerMillion:  "1 milyon token başına maliyet",
+		Compactions:     "bağlam sıkıştırma",
+		CacheContext:    "Önbellek ve bağlam",
+		TokenMix:        "Token dağılımı",
+		Input:           "önbelleksiz girdi",
+		CacheTrend:      "Önbellek isabetinin seyri",
+		ContextSizes:    "Tur başına bağlam",
+		LargestContexts: "En büyük bağlamlar",
+		ContextHistory:  "Oturum boyunca bağlam",
+		ShowMore:        "Daha fazla göster",
+		BadgeScope:      "Rozetler tüm dönemi kapsar, yalnızca seçilen kaynağa göre değişir.",
+		CardScope:       "Kartlar filtrelerden bağımsız olarak raporun tamamını kapsar.",
+		NeedsScript:     "Grafikler, tablolar ve filtreler için JavaScript gerekir.",
 		Day:             Noun{"gün", "gün"},
 		Cards:           turkishCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
@@ -235,6 +306,14 @@ var turkish = &Locale{
 	},
 }
 
+// Unconfirmed, for a native speaker to review:
+//   - cache: also "pêşbîr" (Wîkîferheng, Firefox) and "pêşhiş" (WordPress)
+//   - Output "derketin", Input "ketan": WordPress has "deran" and "ketan"
+//   - Turn "ger": also "dor"
+//   - CacheMisses, Compactions, WeeklyUsage, and the badge names
+//   - the gender of "amûr" (TopTool, ToolMaestro), masculine in Wîkîferheng
+//   - months and weekdays: CLDR has other names, such as "sibat" and "yşm"
+//   - apostrophes before endings, as in "cache'ê" and "API'yê"
 var kurmanji = &Locale{
 	Code:    "kmr",
 	decimal: ",", group: ".",
@@ -269,8 +348,8 @@ var kurmanji = &Locale{
 		Session:         Noun{"danişîn", "danişîn"},
 		Overview:        "Nêrîna giştî",
 		GeneratedFormat: "Hat çêkirin: %s",
-		DailyTokens:     "Tokenên rojane",
-		WeeklyTokens:    "Tokenên heftane",
+		DailyUsage:      "Bikaranîna rojane",
+		WeeklyUsage:     "Bikaranîna heftane",
 		ShowTable:       "Wek tablo nîşan bide",
 		Badges:          "Nîşanên kesayetiyê",
 		Sessions:        "Danişîn",
@@ -281,7 +360,7 @@ var kurmanji = &Locale{
 		Tokens:          "token",
 		Cost:            "mesref",
 		Context:         "kontekst",
-		Details:         "Hûrguliyan nîşan bide",
+		Details:         "Hûrgiliyan nîşan bide",
 		CostliestTurns:  "Gerên herî biha",
 		NoCacheMisses:   "Windakirina cache'ê tune.",
 		Activity:        "Çalakî",
@@ -297,7 +376,30 @@ var kurmanji = &Locale{
 		Projects:        "Proje",
 		Less:            "kêm",
 		More:            "zêde",
-		Metrics:         "Hûrgulî",
+		Metrics:         "Hûrgilî",
+		Source:          "çavkanî",
+		All:             "Hemû",
+		AllProjects:     "Hemû proje",
+		AllModels:       "Hemû model",
+		Period:          "Dem",
+		From:            "Destpêk",
+		To:              "Dawî",
+		Reset:           "Parzûnan rake",
+		NoMatches:       "Tu bikaranîn li van parzûnan nayê.",
+		Comparison:      "Berawirdkirina çavkaniyan",
+		CostPerMillion:  "mesref ji bo 1M token",
+		Compactions:     "kurtkirina kontekstê",
+		CacheContext:    "Cache û kontekst",
+		TokenMix:        "Dabeşbûna tokenan",
+		Input:           "ketana bê cache",
+		CacheTrend:      "Rêjeya cache'ê bi demê re",
+		ContextSizes:    "Kontekst di her gerê de",
+		LargestContexts: "Kontekstên herî mezin",
+		ContextHistory:  "Kontekst di danişînê de",
+		ShowMore:        "Zêdetir nîşan bide",
+		BadgeScope:      "Nîşan tevahiya demê digirin û tenê li gorî çavkaniyê diguherin.",
+		CardScope:       "Kart bêyî parzûnan tevahiya raporê digirin.",
+		NeedsScript:     "Ji bo grafîk, tablo û parzûnan JavaScript pêwîst e.",
 		Day:             Noun{"roj", "roj"},
 		Cards:           kurmanjiCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
@@ -310,6 +412,13 @@ var kurmanji = &Locale{
 	},
 }
 
+// Unconfirmed, for a native speaker to review:
+//   - Context "کۆنتێکست": ZKurd and WordPress have "پێکهات"
+//   - Compactions "کورتکردنەوە": WordPress has "پەستاندن"
+//   - Input "هاتوو": WordPress has "تێچوو", which is also the word for cost
+//   - CacheMisses, Turn, WeeklyUsage ("هەفتە" or "حەفتە"), and the badge names
+//   - the month "تەممووز": CLDR has "تەمووز"
+//   - Latin digits: CLDR prefers Arabic ones for ckb
 var sorani = &Locale{
 	Code:    "ckb",
 	RTL:     true,
@@ -320,19 +429,19 @@ var sorani = &Locale{
 		"کانوونی دووەم", "شوبات", "ئازار", "نیسان", "ئایار", "حوزەیران",
 		"تەممووز", "ئاب", "ئەیلوول", "تشرینی یەکەم", "تشرینی دووەم", "کانوونی یەکەم",
 	},
-	weekdays: [7]string{"یەک", "دوو", "سێ", "چوار", "پێنج", "هەینی", "شەممە"},
+	weekdays: [7]string{"یەکشەممە", "دووشەممە", "سێشەممە", "چوارشەممە", "پێنجشەممە", "هەینی", "شەممە"},
 	Text: Text{
 		WrappedFormat:   "پوختەی %s",
 		ReportTitle:     "ڕاپۆرتی بەکارهێنان",
 		TokensBurned:    "تۆکنی سووتاو",
 		APICost:         "تێچوو بەپێی نرخی API",
-		CacheSaved:      "پاشەکەوتی کاش",
-		CacheSurcharge:  "تێچووی زیادەی کاش",
-		Output:          "دەرکراو",
-		CacheWrite:      "نووسینی کاش",
-		CacheRead:       "خوێندنەوەی کاش",
-		CacheHit:        "ڕێژەی کاش",
-		CacheMisses:     "لەدەستدانی کاش",
+		CacheSaved:      "پاشەکەوتی حەشارگە",
+		CacheSurcharge:  "تێچووی زیادەی حەشارگە",
+		Output:          "دەرچوو",
+		CacheWrite:      "نووسینی حەشارگە",
+		CacheRead:       "خوێندنەوەی حەشارگە",
+		CacheHit:        "ڕێژەی حەشارگە",
+		CacheMisses:     "لەدەستدانی حەشارگە",
 		TopSession:      "گرانترین دانیشتن",
 		TopTurn:         "گرانترین گەڕ",
 		TopModel:        "بەکارهێنراوترین مۆدێل",
@@ -345,8 +454,8 @@ var sorani = &Locale{
 		Session:         Noun{"دانیشتن", "دانیشتن"},
 		Overview:        "پوختەی گشتی",
 		GeneratedFormat: "دروستکراوە: %s",
-		DailyTokens:     "تۆکنی ڕۆژانە",
-		WeeklyTokens:    "تۆکنی هەفتانە",
+		DailyUsage:      "بەکارهێنانی ڕۆژانە",
+		WeeklyUsage:     "بەکارهێنانی هەفتانە",
 		ShowTable:       "وەک خشتە پیشانی بدە",
 		Badges:          "نیشانەکانی کەسایەتی",
 		Sessions:        "دانیشتنەکان",
@@ -359,7 +468,7 @@ var sorani = &Locale{
 		Context:         "کۆنتێکست",
 		Details:         "وردەکارییەکان پیشان بدە",
 		CostliestTurns:  "گرانترین گەڕەکان",
-		NoCacheMisses:   "هیچ لەدەستدانێکی کاش نییە.",
+		NoCacheMisses:   "هیچ لەدەستدانێکی حەشارگە نییە.",
 		Activity:        "چالاکی",
 		Largest:         "پڕۆژە سەرەکییەکان",
 		ActiveDays:      "ڕۆژی چالاک",
@@ -374,10 +483,33 @@ var sorani = &Locale{
 		Less:            "کەم",
 		More:            "زۆر",
 		Metrics:         "وردەکارییەکان",
+		Source:          "سەرچاوە",
+		All:             "هەموو",
+		AllProjects:     "هەموو پڕۆژەکان",
+		AllModels:       "هەموو مۆدێلەکان",
+		Period:          "ماوە",
+		From:            "دەستپێک",
+		To:              "کۆتایی",
+		Reset:           "پاڵاوتنەکان لابە",
+		NoMatches:       "هیچ بەکارهێنانێک لەگەڵ ئەم پاڵاوتنانە ناگونجێت.",
+		Comparison:      "بەراوردی سەرچاوەکان",
+		CostPerMillion:  "تێچوو بۆ \u20661M\u2069 تۆکن",
+		Compactions:     "کورتکردنەوەی کۆنتێکست",
+		CacheContext:    "حەشارگە و کۆنتێکست",
+		TokenMix:        "دابەشبوونی تۆکن",
+		Input:           "هاتووی بێ حەشارگە",
+		CacheTrend:      "ڕێژەی حەشارگە بە تێپەڕبوونی کات",
+		ContextSizes:    "کۆنتێکست لە هەر گەڕێکدا",
+		LargestContexts: "گەورەترین کۆنتێکستەکان",
+		ContextHistory:  "کۆنتێکست لە ماوەی دانیشتندا",
+		ShowMore:        "زیاتر پیشان بدە",
+		BadgeScope:      "نیشانەکان هەموو ماوەکە دەگرنەوە و تەنها بەپێی سەرچاوە دەگۆڕێن.",
+		CardScope:       "کارتەکان هەموو ڕاپۆرتەکە دەگرنەوە، بەبێ پاڵاوتنەکان.",
+		NeedsScript:     "هێڵکاری، خشتە و پاڵاوتنەکان پێویستیان بە جاڤاسکریپتە.",
 		Day:             Noun{"ڕۆژ", "ڕۆژ"},
 		Cards:           soraniCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
-			persona.CacheAlchemist:   {"کیمیاگەری کاش", "لانیکەم \u206690%\u2069 لە کۆنتێکست لە کاشەوە هات."},
+			persona.CacheAlchemist:   {"کیمیاگەری حەشارگە", "لانیکەم \u206690%\u2069 لە کۆنتێکست لە حەشارگەوە هات."},
 			persona.ContextHoarder:   {"کۆکەرەوەی کۆنتێکست", "لانیکەم \u206625%\u2069 لە گەڕەکان زیاتر لە \u2066200k\u2069 تۆکنیان هەبوو."},
 			persona.MidnightCompiler: {"کۆمپایلەری نیوەشەو", "زۆرترین چالاکی لە نێوان نیوەشەو و \u206605:00\u2069."},
 			persona.ToolMaestro:      {"مایسترۆی ئامرازەکان", "یەک ئامراز لانیکەم \u206635%\u2069 لە بانگکردنەکانی ئەنجام دا."},

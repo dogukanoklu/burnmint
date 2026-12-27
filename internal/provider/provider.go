@@ -21,6 +21,11 @@ type ParseOptions struct {
 type Provider interface {
 	// Name returns the unique identifier of the provider.
 	Name() string
+	// Title returns the name of the tool for display.
+	Title() string
+	// At returns a provider that reads logs under root instead of the default
+	// location.
+	At(root string) Provider
 	// DiscoverFiles returns session log paths, most recently modified first.
 	// With projectOnly, it returns only those of the current directory.
 	// If projectOnly is set, it prefers logs of the current directory.

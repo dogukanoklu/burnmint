@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"burnmint/internal/model"
 )
@@ -166,6 +167,24 @@ func TestLoadOverride(t *testing.T) {
 	}
 }
 
+// An override also ends price changes announced for the built-in price.
+func TestOverrideReplacesDatedPrice(t *testing.T) {
+	table, err := Load(writeFile(t, `{"gemini-3.8-flash": {"input_tokens": 1, "output_tokens": 1,
+		"cache_creation_input_tokens": 1, "cache_read_input_tokens": 1},
+		"gemini-3.5-flash": {"input_tokens": 2, "output_tokens": 2,
+		"cache_creation_input_tokens": 2, "cache_read_input_tokens": 2}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	later := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	for name, want := range map[string]float64{"gemini-3.8-flash": 1, "gemini-3.5-flash": 2, "gemini-3.5-flash-lite": 0.30} {
+		got := table.Estimate([]model.Turn{{Model: name, Timestamp: later, Usage: model.Usage{InputTokens: million}}})
+		if got.Partial() || math.Abs(got.Cost-want) > 1e-9 {
+			t.Errorf("%s: %+v, want $%v", name, got, want)
+		}
+	}
+}
+
 func TestLoadExample(t *testing.T) {
 	table, err := Load(filepath.Join("..", "..", "configs", "pricing.example.json"))
 	if err != nil {
@@ -205,5 +224,33 @@ func TestLoadErrors(t *testing.T) {
 	}
 	if _, err := Load(filepath.Join(t.TempDir(), "absent.json")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("Load(absent) error = %v, want not-exist", err)
+	}
+}
+
+func TestGeminiPrices(t *testing.T) {
+	cost := func(name string, at time.Time, u model.Usage) float64 {
+		return Default().Estimate([]model.Turn{{Model: name, Timestamp: at, Usage: u}}).Cost
+	}
+	million := model.Usage{OutputTokens: 1_000_000}
+	newYear := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, tt := range []struct {
+		name string
+		at   time.Time
+		u    model.Usage
+		want float64
+	}{
+		{"gemini-3.8-flash", newYear.Add(-time.Second), million, 3.75},
+		{"gemini-3.8-flash", newYear, million, 7.50},
+		{"gemini-3.8-flash", time.Time{}, million, 3.75},
+		{"gemini-3.1-pro", newYear, model.Usage{InputTokens: 200_000}, 0.40},
+		{"gemini-3.1-pro", newYear, model.Usage{InputTokens: 100_000, CacheReadTokens: 150_000}, 0.46},
+		{"gemini-3.5-flash-lite", newYear, million, 2.50},
+	} {
+		if got := cost(tt.name, tt.at, tt.u); math.Abs(got-tt.want) > 1e-9 {
+			t.Errorf("%s at %v: cost %v, want %v", tt.name, tt.at, got, tt.want)
+		}
+	}
+	if _, ok := Default().Lookup("gemini-3.5-flash"); ok {
+		t.Error("gemini-3.5-flash has a price, but none is published")
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -23,6 +24,25 @@ type File struct {
 // Parse normalizes the log.
 func (f File) Parse(opts ParseOptions) (model.Session, error) {
 	return f.Provider.ParseFile(f.Path, opts)
+}
+
+// Stat returns the modification time and size of a log. A SQLite database
+// includes its write-ahead log, which receives all changes first.
+func Stat(path string) (modTime time.Time, size int64, err error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return time.Time{}, 0, err
+	}
+	modTime, size = info.ModTime(), info.Size()
+	if filepath.Ext(path) == ".db" {
+		if log, err := os.Stat(path + "-wal"); err == nil && log.Size() > 0 {
+			size += log.Size()
+			if log.ModTime().After(modTime) {
+				modTime = log.ModTime()
+			}
+		}
+	}
+	return modTime, size, nil
 }
 
 // Discover returns the session logs of all given providers, most recently
@@ -45,14 +65,14 @@ func discover(providers []Provider, projectOnly bool) ([]File, error) {
 			return nil, err
 		}
 		for _, path := range paths {
-			info, err := os.Stat(path)
+			modTime, size, err := Stat(path)
 			if errors.Is(err, fs.ErrNotExist) {
 				continue // deleted since it was listed
 			}
 			if err != nil {
 				return nil, fmt.Errorf("stat session log: %w", err)
 			}
-			files = append(files, File{Provider: p, Path: path, ModTime: info.ModTime(), Size: info.Size()})
+			files = append(files, File{Provider: p, Path: path, ModTime: modTime, Size: size})
 		}
 	}
 	slices.SortStableFunc(files, func(a, b File) int {

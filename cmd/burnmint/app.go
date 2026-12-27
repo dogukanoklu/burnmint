@@ -156,7 +156,8 @@ func (a *app) findSession() (model.Session, error) {
 	for _, f := range files {
 		s, err := f.Parse(a.options())
 		if err != nil {
-			return model.Session{}, err
+			fmt.Fprintf(a.stderr, "burnmint: skipped: %v\n", err)
+			continue
 		}
 		if strings.HasPrefix(strings.ToLower(s.ID), prefix) {
 			return s, nil
@@ -284,6 +285,7 @@ func (a *app) watch(ctx context.Context) error {
 		Options:      a.options(),
 		AlertCost:    a.alertCost,
 		AlertContext: a.alertContext,
+		Skipped:      func(err error) { fmt.Fprintf(a.stderr, "burnmint: skipped: %v\n", err) },
 	})
 	err := w.Run(ctx, a.interval, func(e watch.Event) error {
 		return a.term.WatchEvent(e, analytics.Models(e.Session.Turns, a.prices), time.Now())

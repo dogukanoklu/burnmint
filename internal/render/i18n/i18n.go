@@ -253,3 +253,24 @@ func (l *Locale) Saved(e pricing.Estimate) string {
 		return l.Isolate("~" + l.dollars(e.CacheSaved))
 	}
 }
+
+// Format holds the formatting rules of a locale for use by scripts.
+type Format struct {
+	RTL, SymbolFirst, PercentLeading, MonthFirst bool
+	Decimal, Group, Thousand, Million, Billion   string
+	Months, ShortMonths                          [12]string
+	Weekdays                                     [7]string // from Sunday
+}
+
+// Format returns the rules that the methods of l apply.
+func (l *Locale) Format() Format {
+	f := Format{
+		RTL: l.RTL, SymbolFirst: l.symbolFirst, PercentLeading: l.percentLeading, MonthFirst: l == english,
+		Decimal: l.decimal, Group: l.group, Thousand: l.thousand, Million: l.million, Billion: l.billion,
+		Months: l.months, Weekdays: l.weekdays,
+	}
+	for i := range f.ShortMonths {
+		f.ShortMonths[i] = l.ShortMonth(time.Date(2026, time.Month(i+1), 1, 0, 0, 0, 0, time.UTC))
+	}
+	return f
+}

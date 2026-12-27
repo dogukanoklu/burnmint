@@ -144,7 +144,7 @@ func (sp *sessionParser) add(rec record) {
 	// The folder name is lossy, so prefer the directory it was derived from.
 	// The working directory can change mid-session; ignore any other value.
 	if !sp.hasCWD && rec.CWD != "" && encodePath(rec.CWD) == sp.folderKey {
-		s.Project = normalizePath(rec.CWD)
+		s.Project = provider.NormalizePath(rec.CWD)
 		sp.hasCWD = true
 	}
 

@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -64,6 +65,12 @@ func findBrowser() (string, error) {
 
 // maxBrowsers limits the browsers that run at the same time.
 const maxBrowsers = 4
+
+// browserFlags make a browser work in the background, on local files only.
+var browserFlags = []string{
+	"--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync",
+	"--disable-background-networking", "--disable-component-update", "--host-resolver-rules=MAP * ~NOTFOUND",
+}
 
 // pngEnd is the last chunk of every PNG file.
 var pngEnd = []byte("\x00\x00\x00\x00IEND\xaeB`\x82")
@@ -150,16 +157,13 @@ func renderPNG(ctx context.Context, browser, temp string, d drawing) ([]byte, er
 
 	ctx, cancel := context.WithTimeout(ctx, pngTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, browser,
-		"--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-		"--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync",
-		"--disable-background-networking", "--disable-component-update",
-		"--host-resolver-rules=MAP * ~NOTFOUND",
+	cmd := exec.CommandContext(ctx, browser, append(slices.Clone(browserFlags),
+		"--hide-scrollbars", "--force-device-scale-factor=1",
 		"--user-data-dir="+filepath.Join(temp, d.name+"-profile"),
 		fmt.Sprintf("--window-size=%d,%d", d.width, d.height),
 		"--screenshot="+target,
 		address.String(),
-	)
+	)...)
 	cmd.WaitDelay = time.Second
 	var output bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &output, &output

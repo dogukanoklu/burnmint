@@ -154,6 +154,21 @@ func TestCacheMisses(t *testing.T) {
 	}
 }
 
+// Some tools record context that is sent again as plain input.
+func TestCacheMissesWithoutWrites(t *testing.T) {
+	turns := []model.Turn{
+		turn(at(1, 0), opus, model.Usage{InputTokens: 60_000}),                          // cold start
+		turn(at(1, 1), opus, model.Usage{InputTokens: 70_000}),                          // no cache in use yet
+		turn(at(1, 2), opus, model.Usage{InputTokens: 5_000, CacheReadTokens: 70_000}),  // hit
+		turn(at(1, 3), opus, model.Usage{InputTokens: 80_000}),                          // expired
+		turn(at(1, 4), opus, model.Usage{InputTokens: 30_000, CacheReadTokens: 80_000}), // new content
+	}
+	want := []bool{false, false, false, true, false}
+	if got := CacheMisses(turns); !slices.Equal(got, want) {
+		t.Errorf("CacheMisses = %v, want %v", got, want)
+	}
+}
+
 func TestRankTurns(t *testing.T) {
 	turns := []model.Turn{
 		turn(at(1, 0), opus, model.Usage{CacheWriteTokens: 30_000}),

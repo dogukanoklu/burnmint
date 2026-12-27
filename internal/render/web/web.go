@@ -23,17 +23,36 @@ var templateFiles embed.FS
 
 var templates = template.Must(template.ParseFS(templateFiles, "templates/*.tmpl", "templates/cards/*.tmpl"))
 
+// Provider names a tool whose logs are part of a report.
+type Provider struct {
+	Name  string // as in model.Session
+	Title string
+}
+
 // Data is the input of all reports. It must cover at least one session.
 type Data struct {
 	Sessions  []analytics.SessionStats // most recent first
 	Summary   analytics.Summary
 	Tools     analytics.ToolStats
 	Prices    *pricing.Table
-	Provider  string
+	Providers []Provider // the tools with usage
 	Generated time.Time
 	Location  *time.Location
 	Locale    *i18n.Locale
 	Theme     Theme // colors of the banknotes
+}
+
+// source names the tools of the report. Cards always showed the identifier of
+// a single tool, while several need their titles to stay readable.
+func (d Data) source() string {
+	if len(d.Providers) == 1 {
+		return d.Providers[0].Name
+	}
+	var titles []string
+	for _, p := range d.Providers {
+		titles = append(titles, p.Title)
+	}
+	return strings.Join(titles, " + ")
 }
 
 // badge is a persona badge prepared for display.
@@ -43,17 +62,13 @@ type badge struct {
 	Description string
 }
 
-func (d Data) badges() ([]badge, error) {
-	var out []badge
-	for _, b := range persona.Assign(d.Summary, d.Tools) {
-		icon, err := brand.Badge(b)
-		if err != nil {
-			return nil, err
-		}
-		text := d.Locale.Text.BadgeTexts[b]
-		out = append(out, badge{Icon: svg(icon), Name: text.Name, Description: text.Description})
+func (d Data) badge(b persona.Badge) (badge, error) {
+	icon, err := brand.Badge(b)
+	if err != nil {
+		return badge{}, err
 	}
-	return out, nil
+	text := d.Locale.Text.BadgeTexts[b]
+	return badge{Icon: svg(icon), Name: text.Name, Description: text.Description}, nil
 }
 
 // title returns the heading of the wrapped cards, such as "2026 WRAPPED".
@@ -67,7 +82,7 @@ func (d Data) title() string {
 		}
 	}
 	return fmt.Sprintf(d.Locale.Text.WrappedFormat, d.Locale.Isolate(years)) +
-		" · " + d.Locale.Isolate(strings.ToUpper(d.Provider))
+		" · " + d.Locale.Isolate(strings.ToUpper(d.source()))
 }
 
 // period returns the first and last active day.

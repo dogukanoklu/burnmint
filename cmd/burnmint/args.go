@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"burnmint/internal/analytics"
+	"burnmint/internal/provider"
 	"burnmint/internal/render/i18n"
 	"burnmint/internal/render/web"
 )
@@ -25,6 +27,8 @@ type config struct {
 	sort         analytics.SortKey
 	since        time.Time
 	model        string
+	provider     string            // name of the only provider to use; empty for all
+	logs         map[string]string // log folders by provider name
 	hours        float64
 	interval     time.Duration
 	alertCost    float64
@@ -95,7 +99,7 @@ var commands = []command{
 		[]string{formatPNG, formatJPEG, formatGIF, formatSVG, formatHTML},
 		[]string{"burnmint wrapped --open", "burnmint wrapped -f gif", "burnmint wrapped -f jpeg --lang tr", "burnmint wrapped -f png,html -o cards"}},
 	{"report", "Write a detailed HTML report", groupShare, []string{formatHTML},
-		[]string{"burnmint report --open", "burnmint report --since 30d -o december.html"}},
+		[]string{"burnmint report --open", "burnmint report --provider antigravity", "burnmint report --since 30d -o december.html"}},
 	{"help", "Show help for burnmint or a command", groupOther, nil, []string{"burnmint help wrapped"}},
 	{"version", "Show the version", groupOther, nil, nil},
 }
@@ -147,6 +151,34 @@ var options = []option{
 		}},
 	{"model", "", "NAME", "Only models whose name contains NAME", nil,
 		func(fs *flag.FlagSet, name string, c *config) { fs.StringVar(&c.model, name, "", "") }},
+	{"provider", "", "NAME", "Only logs of one tool: " + strings.Join(providerNames(), " or "), nil,
+		func(fs *flag.FlagSet, name string, c *config) {
+			fs.Func(name, "", func(s string) error {
+				c.provider = strings.ToLower(s)
+				return checkProvider(c.provider)
+			})
+		}},
+	{"logs", "", "NAME=DIR", "Read the logs of a tool from DIR; may be repeated", nil,
+		func(fs *flag.FlagSet, name string, c *config) {
+			fs.Func(name, "", func(s string) error {
+				tool, dir, _ := strings.Cut(s, "=")
+				tool = strings.ToLower(tool)
+				if dir == "" {
+					return errors.New("must have the form NAME=DIR")
+				}
+				if err := checkProvider(tool); err != nil {
+					return err
+				}
+				if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+					return fmt.Errorf("%s is not a directory", dir)
+				}
+				if c.logs == nil {
+					c.logs = make(map[string]string)
+				}
+				c.logs[tool] = dir
+				return nil
+			})
+		}},
 	{"session", "s", "ID", "Show the session whose ID starts with ID", []string{"latest"},
 		func(fs *flag.FlagSet, name string, c *config) { fs.StringVar(&c.session, name, "", "") }},
 	{"limit", "n", "N", "Number of sessions (default 12)", []string{"sessions"},
@@ -236,6 +268,36 @@ var options = []option{
 		func(fs *flag.FlagSet, name string, c *config) { fs.BoolVar(&c.noColor, name, false, "") }},
 	{"help", "h", "", "Show help; combine with a command for its flags", nil,
 		func(fs *flag.FlagSet, name string, c *config) { fs.BoolVar(&c.help, name, false, "") }},
+}
+
+func providerNames() []string {
+	var names []string
+	for _, p := range provider.Registry() {
+		names = append(names, p.Name())
+	}
+	return names
+}
+
+func checkProvider(name string) error {
+	if names := providerNames(); !slices.Contains(names, name) {
+		return fmt.Errorf("unknown tool %q (want %s)", name, strings.Join(names, " or "))
+	}
+	return nil
+}
+
+// selectProviders applies --provider and --logs to the registered providers.
+func (c config) selectProviders() []provider.Provider {
+	var selected []provider.Provider
+	for _, p := range provider.Registry() {
+		if c.provider != "" && p.Name() != c.provider {
+			continue
+		}
+		if dir, ok := c.logs[p.Name()]; ok {
+			p = p.At(dir)
+		}
+		selected = append(selected, p)
+	}
+	return selected
 }
 
 func bindFormat(format string) func(*flag.FlagSet, string, *config) {

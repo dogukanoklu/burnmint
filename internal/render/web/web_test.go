@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"io"
 	"math"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 
 	"burnmint/internal/analytics"
 	"burnmint/internal/model"
+	"burnmint/internal/persona"
 	"burnmint/internal/pricing"
 	"burnmint/internal/render/i18n"
 )
@@ -48,7 +50,7 @@ func testData(t *testing.T, lang string) Data {
 		Summary:   analytics.Summarize(sessions, prices, time.UTC),
 		Tools:     analytics.Tools([]model.Session{s}),
 		Prices:    prices,
-		Provider:  "claude",
+		Providers: []Provider{{Name: "claude", Title: "Claude Code"}},
 		Generated: start,
 		Location:  time.UTC,
 		Locale:    locale,
@@ -137,7 +139,7 @@ func TestProjectNames(t *testing.T) {
 	if strings.Contains(out, hostileProject) {
 		t.Error("the report contains an unescaped project name")
 	}
-	if !strings.Contains(out, "/dev/&lt;script&gt;") {
+	if !strings.Contains(out, `/dev/\u003cscript\u003e`) {
 		t.Error("the report lacks the escaped project name")
 	}
 }
@@ -229,14 +231,76 @@ func TestFit(t *testing.T) {
 	}
 }
 
-func TestReportSessionTurns(t *testing.T) {
-	d := testData(t, "en")
-	row := d.reportSession(d.Sessions[0])
-	if len(row.CostliestTurns) != 3 || row.CostliestTurns[0].Number != "#3" {
-		t.Errorf("CostliestTurns = %+v, want 3 turns led by #3", row.CostliestTurns)
+// The class "extra" falls back to the same wide font as "black".
+func TestTextWidthOfHeavyFonts(t *testing.T) {
+	if extra, black := textWidth("OrbitDashboard", 40, "extra ink"), textWidth("OrbitDashboard", 40, "black ink"); extra != black {
+		t.Errorf("textWidth(extra) = %v, want %v as for black", extra, black)
 	}
-	if len(row.MissedTurns) != 1 || row.MissedTurns[0].Number != "#3" {
-		t.Errorf("MissedTurns = %+v, want only #3", row.MissedTurns)
+}
+
+// A misspelled label would show up as "undefined" in every language.
+func TestScriptLabelsExist(t *testing.T) {
+	script, err := templateFiles.ReadFile("templates/report.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	labels := regexp.MustCompile(`\bT\.([A-Z]\w*)`).FindAllSubmatch(script, -1)
+	if len(labels) == 0 {
+		t.Fatal("no labels found")
+	}
+	for _, m := range labels {
+		if _, ok := reflect.TypeFor[i18n.Text]().FieldByName(string(m[1])); !ok {
+			t.Errorf("report.js uses the unknown label T.%s", m[1])
+		}
+	}
+}
+
+func TestReportData(t *testing.T) {
+	d := testData(t, "en")
+	d.Location = time.FixedZone("", 2*60*60)
+	d.Sessions[0].ToolCounts = map[string]int{"Read": 3, "Bash": 1}
+	d.Sessions[0].Turns[1].ToolNames = []string{"Read", "Read"}
+	d.Sessions[0].Turns[1].IsCompaction = true
+	d.Sessions[0].Compactions = 2
+	d.Sessions[0].Turns[2].Timestamp = time.Time{} // counts as the last activity
+	data := d.reportData()
+
+	first := time.Date(2026, 1, 10, 14, 0, 0, 0, time.UTC).Unix() / 60 // local time
+	want := reportSession{
+		ID: "session-1", Provider: "claude", Last: first + 2*24*60, Compactions: 1,
+		Tools: []int64{1, 1, 0, 1}, // one call each of Bash and Read
+		Turns: []reportTurn{
+			{first, 0, 0, 210_000, 0, 100, 1_052_000, -210_000, 0},
+			{24 * 60, 0, 0, 0, 210_000, 100, 44_000, 798_000, turnAfterCompaction, 0, 0},
+			{24 * 60, 0, 0, 230_000, 10_000, 0, 1_152_000, -192_000, turnMissedCache | turnUndated},
+		},
+	}
+	if len(data.Sessions) != 1 || !reflect.DeepEqual(data.Sessions[0], want) {
+		t.Errorf("session data\n got %+v\nwant %+v", data.Sessions, want)
+	}
+	if !slices.Equal(data.Tools, []string{"Read", "Bash"}) || len(data.Models) != 1 || !data.Models[0].Priced {
+		t.Errorf("tools %v, models %v", data.Tools, data.Models)
+	}
+	if !slices.Contains(data.Badges["claude"], persona.ContextHoarder) {
+		t.Errorf("badges = %v, want Context Hoarder", data.Badges)
+	}
+}
+
+func TestReportSourceFilter(t *testing.T) {
+	d := testData(t, "en")
+	const comparison = `id="comparison"`
+	if out := render(t, ReportHTML, d); strings.Contains(out, comparison) {
+		t.Error("a report of one source compares sources")
+	}
+	d.Providers = append(d.Providers, Provider{Name: "antigravity", Title: "Antigravity"})
+	out := render(t, ReportHTML, d)
+	for _, want := range []string{comparison, `data-provider="antigravity"`, "Claude Code &#43; Antigravity"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("a report of two sources lacks %q", want)
+		}
+	}
+	if got := d.title(); !strings.HasSuffix(got, "CLAUDE CODE + ANTIGRAVITY") {
+		t.Errorf("title = %q", got)
 	}
 }
 
@@ -266,100 +330,6 @@ func TestRightToLeft(t *testing.T) {
 	}
 	if out := render(t, ReportHTML, d); !strings.Contains(out, `<html lang="ckb" dir="rtl">`) {
 		t.Error("the report is not marked as right-to-left")
-	}
-}
-
-func TestChart(t *testing.T) {
-	day := func(date string, tokens int64) analytics.DayStats {
-		return analytics.DayStats{Date: date, Turns: 1, Usage: model.Usage{OutputTokens: tokens}}
-	}
-	chart, err := newChart([]analytics.DayStats{day("2026-02-27", 10), day("2026-03-02", 40)}, nil, i18n.English)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(chart.Bars) != 4 || chart.Weekly || chart.Bars[1].HasUsage || !chart.Bars[3].Peak {
-		t.Errorf("chart = %+v, want 4 daily bars with a gap and the last as peak", chart)
-	}
-
-	chart, err = newChart([]analytics.DayStats{day("2025-01-01", 10), day("2025-01-07", 5), day("2026-01-01", 40)}, nil, i18n.English)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(chart.Bars) != 53 || !chart.Weekly || chart.Bars[0].Tokens != "15" {
-		t.Errorf("weekly = %v with %d bars, first %q; want 53 weekly bars, first 15",
-			chart.Weekly, len(chart.Bars), chart.Bars[0].Tokens)
-	}
-}
-
-func TestNiceStep(t *testing.T) {
-	for v, want := range map[float64]float64{0: 1, 1.5: 2, 13e6: 20e6, 50: 50, 51: 100} {
-		if got := niceStep(v); math.Abs(got-want) > 1e-6*want {
-			t.Errorf("niceStep(%v) = %v, want %v", v, got, want)
-		}
-	}
-}
-
-func TestChartStacksModels(t *testing.T) {
-	stats := func(name string, tokens int64) analytics.ModelStats {
-		return analytics.ModelStats{Model: name, Usage: model.Usage{OutputTokens: tokens}}
-	}
-	models := []analytics.ModelStats{stats("a", 50), stats("b", 40), stats("c", 30), stats("d", 20), stats("e", 10)}
-	day := analytics.DayStats{Date: "2026-01-01", Usage: model.Usage{OutputTokens: 150}, Models: models}
-	chart, err := newChart([]analytics.DayStats{day}, models, i18n.English)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var series []int
-	for _, s := range chart.Bars[0].Segments {
-		series = append(series, s.Series)
-	}
-	if want := []int{0, 1, 2, lastSeries}; !slices.Equal(series, want) {
-		t.Errorf("series = %v, want %v", series, want)
-	}
-	if !strings.Contains(chart.Bars[0].Tip, "b: 40") {
-		t.Errorf("tooltip %q lacks a model", chart.Bars[0].Tip)
-	}
-}
-
-func TestStreaks(t *testing.T) {
-	day := func(d int) time.Time { return time.Date(2026, 1, d, 0, 0, 0, 0, time.UTC) }
-	dates := []time.Time{day(1), day(2), day(3), day(6), day(7)}
-	for now, want := range map[int]int{7: 2, 8: 2, 9: 0} {
-		if current, longest := streaks(dates, day(now).Add(time.Hour)); current != want || longest != 3 {
-			t.Errorf("streaks on day %d = %d, %d; want %d, 3", now, current, longest, want)
-		}
-	}
-	if current, longest := streaks(nil, day(1)); current != 0 || longest != 0 {
-		t.Errorf("streaks without usage = %d, %d", current, longest)
-	}
-}
-
-func TestHeatmaps(t *testing.T) {
-	d := testData(t, "en") // January 10 to 12, 2026: Saturday to Monday
-	dates, err := usageByDate(d.Summary.Days)
-	if err != nil {
-		t.Fatal(err)
-	}
-	used := func(m heatmap) (n int) {
-		for _, c := range m.Cells {
-			if c.Level > 0 {
-				n++
-			}
-		}
-		return n
-	}
-	calendar := newCalendar(d, dates)
-	if len(calendar.Cells) != 29*7+1 || used(calendar) != 3 {
-		t.Errorf("calendar has %d cells, %d used; want 204 and 3", len(calendar.Cells), used(calendar))
-	}
-	if last := calendar.Cells[len(calendar.Cells)-1]; last.Level != heatLevels || last.Y != 20 {
-		t.Errorf("last day = %+v, want the highest level in the Monday row", last)
-	}
-	if trend := newTrend(d, dates); len(trend.Rows) != 1 || len(trend.Cells) != 30 || used(trend) != 3 {
-		t.Errorf("trend has %d rows, %d cells, %d used; want 1, 30, 3", len(trend.Rows), len(trend.Cells), used(trend))
-	}
-	if low := heatLevel(1, 1e9); low != 1 {
-		t.Errorf("heatLevel of little usage = %d, want 1", low)
 	}
 }
 

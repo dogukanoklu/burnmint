@@ -1,5 +1,7 @@
 package pricing
 
+import "time"
+
 // Built-in rates in USD per million tokens, from
 // https://platform.claude.com/docs/en/about-claude/pricing (2026-12-27).
 var (
@@ -29,6 +31,35 @@ var (
 	haiku35 = flat(Rates{Input: 0.80, Output: 4, CacheWrite5m: 1, CacheWrite1h: 1.60, CacheRead: 0.08})
 	haiku3  = flat(Rates{Input: 0.25, Output: 1.25, CacheWrite5m: 0.30, CacheWrite1h: 0.50, CacheRead: 0.03})
 )
+
+// Gemini rates, from https://ai.google.dev/gemini-api/docs/pricing
+// (2026-12-28). Storing context in the implicit cache has no surcharge.
+var (
+	geminiCarbon   = gemini(4, 20, 0.20)
+	geminiNeon     = gemini(3, 15, 0.15)
+	geminiHelium   = gemini(1.50, 7.50, 0.075)
+	geminiHydrogen = gemini(1.50, 7.50, 0.075)
+	gemini31Pro    = Price{
+		Base:  geminiRates(2, 12, 0.20),
+		Tiers: []Tier{{AboveTokens: 200_000, Rates: geminiRates(4, 18, 0.40)}},
+	}
+	// The introductory price of the 3.6 and 3.8 Flash models ends with 2026.
+	gemini38Flash = Price{
+		Base: geminiRates(0.75, 3.75, 0.075),
+		Next: &Change{time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), gemini(1.50, 7.50, 0.15)},
+	}
+	gemini35FlashLite = gemini(0.30, 2.50, 0.03)
+	gemini31FlashLite = gemini(0.25, 1.50, 0.025)
+	gemini3Flash      = gemini(0.50, 3, 0.05)
+)
+
+func geminiRates(input, output, cacheRead float64) Rates {
+	return Rates{Input: input, Output: output, CacheWrite5m: input, CacheWrite1h: input, CacheRead: cacheRead}
+}
+
+func gemini(input, output, cacheRead float64) Price {
+	return flat(geminiRates(input, output, cacheRead))
+}
 
 func flat(r Rates) Price { return Price{Base: r} }
 
@@ -65,6 +96,17 @@ var defaultPrices = map[string]Price{
 	"claude-3-opus":     opus4,
 	"claude-3-sonnet":   sonnet4,
 	"claude-3-haiku":    haiku3,
+
+	"gemini-4-carbon":       geminiCarbon,
+	"gemini-4-neon":         geminiNeon,
+	"gemini-helium":         geminiHelium,
+	"gemini-4-hydrogen":     geminiHydrogen,
+	"gemini-3.8-flash":      gemini38Flash,
+	"gemini-3.6-flash":      gemini38Flash,
+	"gemini-3.5-flash-lite": gemini35FlashLite,
+	"gemini-3.1-pro":        gemini31Pro,
+	"gemini-3.1-flash-lite": gemini31FlashLite,
+	"gemini-3-flash":        gemini3Flash,
 }
 
 // families lists the prices used when no table entry matches a model, in match

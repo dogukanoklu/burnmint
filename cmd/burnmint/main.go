@@ -9,9 +9,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"burnmint/internal/provider"
-
 	// Enabled log adapters.
+	_ "burnmint/internal/provider/antigravity"
 	_ "burnmint/internal/provider/claude"
 )
 
@@ -42,7 +41,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stdout, versionText())
 		return exitOK
 	}
-	a := &app{config: cfg, providers: provider.Registry(), stdout: stdout, stderr: stderr}
+	a := &app{config: cfg, providers: cfg.selectProviders(), stdout: stdout, stderr: stderr}
 	if err := a.run(ctx); err != nil {
 		fmt.Fprintf(stderr, "burnmint: %v\n", err)
 		return exitError

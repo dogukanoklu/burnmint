@@ -8,30 +8,34 @@ import (
 	"burnmint/internal/pricing"
 )
 
-// cacheMissWriteTokens is the smallest cache write reported as a cache miss.
-const cacheMissWriteTokens = 20_000
+// cacheMissTokens is the smallest amount of context sent anew that is reported
+// as a cache miss.
+const cacheMissTokens = 20_000
 
-// CacheMisses reports, for each turn of a session, whether it rewrote context
-// that should have been cached. This typically happens when the cache expired
+// CacheMisses reports, for each turn of a session, whether it sent context
+// again that should have been cached. This typically happens when the cache expired
 // during a pause.
 //
 // A turn is a miss if it read back less than half of the previous turn's
-// context and wrote a large amount instead. The first turn and turns after a
-// compaction have no reusable context and are never misses.
+// context and sent a large amount instead. Some tools record that amount as
+// cache writes, others as plain input. The first turn and turns after a
+// compaction have no reusable context and are never misses, nor are turns of
+// sessions that have not used the cache so far.
 func CacheMisses(turns []model.Turn) []bool {
 	misses := make([]bool, len(turns))
 	var previous int64 // context of the last turn that used tokens
-	compacted := false
+	compacted, caching := false, false
 	for i, t := range turns {
 		compacted = compacted || t.IsCompaction
 		if t.Usage.Total() == 0 {
 			continue
 		}
-		misses[i] = !compacted &&
-			t.Usage.CacheWriteTokens >= cacheMissWriteTokens &&
+		misses[i] = !compacted && caching &&
+			t.Usage.InputTokens+t.Usage.CacheWriteTokens >= cacheMissTokens &&
 			t.Usage.CacheReadTokens < previous/2
 		previous = t.Usage.Context()
 		compacted = false
+		caching = caching || t.Usage.CacheReadTokens+t.Usage.CacheWriteTokens > 0
 	}
 	return misses
 }

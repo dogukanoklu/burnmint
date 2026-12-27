@@ -125,7 +125,7 @@ func textWidth(text string, size float64, class string) float64 {
 	switch {
 	case strings.Contains(class, "serif"):
 		width *= 0.86
-	case !strings.Contains(class, "black"):
+	case !strings.Contains(class, "black") && !strings.Contains(class, "extra"): // both fall back to Arial Black
 		width *= 0.88
 	}
 	return width * size

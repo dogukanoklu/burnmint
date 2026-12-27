@@ -9,81 +9,170 @@
 <style>
 {{.Style}}
 </style>
-<noscript><style>.detail[hidden] { display: table-row; } .toggle, .filter, .open { display: none; }</style></noscript>
+<noscript><style>.controls, .open { display: none; }</style></noscript>
 </head>
 <body>
 <header class="bar"><div class="rail">
   <div class="brand" dir="ltr">{{.Wordmark}}</div>
   <p class="mono muted">{{printf .Text.GeneratedFormat .Generated}}</p>
 </div></header>
+<form class="controls" id="controls"><div class="rail">
+  <div class="segments" role="group" aria-label="{{.Text.Source}}">
+    <button type="button" data-provider="" aria-pressed="true">{{.Text.All}}</button>
+    {{- range .Providers}}
+    <button type="button" data-provider="{{.Name}}" aria-pressed="false">{{.Title}}</button>
+    {{- end}}
+  </div>
+  <div class="segments" role="group" aria-label="{{.Text.Period}}">
+    <button type="button" data-days="0" aria-pressed="true">{{.Text.All}}</button>
+    {{- range .Presets}}
+    <button type="button" data-days="{{.Days}}" aria-pressed="false">{{.Label}}</button>
+    {{- end}}
+  </div>
+  <div class="range">
+    <input type="date" id="from" aria-label="{{.Text.From}}" title="{{.Text.From}}"><span aria-hidden="true">–</span><input type="date" id="to" aria-label="{{.Text.To}}" title="{{.Text.To}}">
+  </div>
+  <select id="project" aria-label="{{.Text.Project}}"><option value="">{{.Text.AllProjects}}</option></select>
+  <select id="model" aria-label="{{.Text.Model}}"><option value="">{{.Text.AllModels}}</option></select>
+  <button class="reset" type="reset" id="reset" hidden>{{.Text.Reset}}</button>
+</div></form>
 <main>
 <section class="hero"><div class="rail">
-  <h1 class="pill"><span class="dot" aria-hidden="true"></span>{{.Heading .Text.ReportTitle}} · <bdi>{{.Heading .Provider}}</bdi></h1>
-  <p class="total">{{.Total}}</p>
-  <p class="caption"><span>{{.Text.TokensBurned}} <span class="mono mint">{{.Period}}</span></span></p>
+  <h1 class="pill"><span class="dot" aria-hidden="true"></span><span>{{.Heading .Text.ReportTitle}} · <bdi id="source">{{.Source}}</bdi></span></h1>
+  <p class="total" id="total">{{.Total}}</p>
+  <p class="caption"><span>{{.Text.TokensBurned}} <span class="mono mint" id="period">{{.Period}}</span></span></p>
   <dl class="chips">
-    <div><dt>{{.Text.APICost}}</dt><dd class="amber">{{.Cost}}</dd></div>
-    <div><dt>{{.SavedLabel}}</dt><dd class="{{.SavedClass}}">{{.Saved}}</dd></div>
-    <div><dt>{{.Text.CacheHit}}</dt><dd class="mint">{{.HitRate}}</dd></div>
-    {{- with .Recent}}
-    <div><dt>{{$.Text.Last24h}}</dt><dd><span class="mint" aria-hidden="true">↑</span> {{.}}</dd></div>
-    {{- end}}
+    <div><dt>{{.Text.APICost}}</dt><dd class="amber" id="cost">{{.Cost}}</dd></div>
+    <div><dt id="saved-label">{{.SavedLabel}}</dt><dd class="{{.SavedClass}}" id="saved">{{.Saved}}</dd></div>
+    <div><dt>{{.Text.CacheHit}}</dt><dd class="mint" id="hit">{{.HitRate}}</dd></div>
+    <div id="recent" hidden><dt>{{.Text.Last24h}}</dt><dd><span class="mint" aria-hidden="true">↑</span> <span></span></dd></div>
   </dl>
   <a class="open" href="#wrapped" data-card="0">{{.Gallery.T.Open}} <span aria-hidden="true">{{if .Locale.RTL}}←{{else}}→{{end}}</span></a>
 </div></section>
+
+<noscript><section><div class="rail"><p class="panel empty">{{.Text.NeedsScript}}</p></div></section></noscript>
+<section id="no-matches" hidden><div class="rail"><p class="panel empty">{{.Text.NoMatches}}</p></div></section>
+
+<div id="analysis" hidden>
+{{- if gt (len .Providers) 1}}
+<section><div class="rail">
+  <h2 class="eyebrow">{{.Heading .Text.Comparison}}</h2>
+  <div class="sources" id="comparison"></div>
+</div></section>
+{{- end}}
 
 <section><div class="rail">
   <h2 class="eyebrow">{{.Heading .Text.Overview}}</h2>
   <div class="panel dashboard">
     <div class="cell third">
       <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h4l2 2h6v7H2z"/></svg>{{.Text.Largest}}</h3>
-      {{template "tracks" .Projects}}
+      <ul class="tracks" id="projects"></ul>
     </div>
     <div class="cell rest">
       <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h3l2-5 4 10 2-5h3"/></svg>{{.Text.Activity}}</h3>
-      <dl class="stats">
-        {{- range .Activity}}
-        <div><dt>{{.Label}}</dt><dd>{{.Value}}</dd></div>
-        {{- end}}
-      </dl>
+      <dl class="stats" id="activity"></dl>
       <div class="body">
-        <div class="scroll recent">{{template "heatmap" .Calendar}}</div>
-        <p class="legend"><span>{{.Text.Less}}</span>{{range .HeatLevels}}<i class="h{{.}}"></i>{{end}}<span>{{.Text.More}}</span></p>
+        <div class="scroll recent" id="calendar"></div>
+        <p class="legend"><span>{{.Text.Less}}</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>{{.Text.More}}</span></p>
       </div>
-    </div>
-    {{template "chart" .}}
-    <div class="cell third">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5.5 3.2v6.6L8 14.5l-5.5-3.2V4.7zM2.5 4.7L8 8l5.5-3.3M8 8v6.5"/></svg>{{.Text.Models}}</h3>
-      {{template "tracks" .Models}}
     </div>
     <div class="cell full">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>{{.Text.ProjectTrend}}</h3>
-      <div class="body scroll wide">{{template "heatmap" .Trend}}</div>
+      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V8M6 14V3M10 14V6M14 14V10"/></svg><span id="usage-title">{{.Text.DailyUsage}}</span>
+        <span class="tools">
+          <span class="segments" role="group" aria-label="{{.Text.DailyUsage}}">
+            <button type="button" data-metric="tokens" aria-pressed="true">{{.Text.Tokens}}</button>
+            <button type="button" data-metric="cost" aria-pressed="false">{{.Text.Cost}}</button>
+            <button type="button" data-metric="turns" aria-pressed="false">{{.Text.Turn.Other}}</button>
+          </span>
+          {{- if gt (len .Providers) 1}}
+          <span class="segments" role="group" aria-label="{{.Text.Source}}">
+            <button type="button" data-stack="model" aria-pressed="true">{{.Text.Model}}</button>
+            <button type="button" data-stack="provider" aria-pressed="false">{{.Text.Source}}</button>
+          </span>
+          {{- end}}
+        </span></h3>
+      <div class="body">
+        <div class="scroll wide recent" id="usage"></div>
+        <p class="legend series" id="usage-legend"></p>
+        <details>
+          <summary>{{.Text.ShowTable}}</summary>
+          <div class="scroll" id="usage-table"></div>
+        </details>
+      </div>
     </div>
     <div class="cell half">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>{{.Text.HourlyActivity}}</h3>
-      <div class="body scroll">
-        <svg viewBox="0 0 640 280" role="img" aria-label="{{.Text.HourlyActivity}}" direction="ltr">
-          <path class="gridline" d="M20 30H620M20 101H620M20 173H620M20 244H620"/>
-          <path class="area" d="{{.Hours.Area}}"/><path class="line" d="{{.Hours.Line}}"/>
-          {{- range $slot := .Hours.Slots}}
-          <g class="slot"{{with .Tip}} data-tip="{{.}}"{{end}}>
-            <rect class="hover" x="{{.X}}" y="20" width="25" height="224"/>
-            {{- if .Tip}}<circle class="point" cx="{{.Center}}" cy="{{printf "%.1f" .Y}}" r="4"/>{{end}}
-            {{- with .Label}}<text class="tick" x="{{$slot.Center}}" y="266" text-anchor="middle">{{.}}</text>{{end}}
-          </g>
-          {{- end}}
-          {{- range .Hours.Slots}}{{if .Peak}}
-          <text class="value" x="{{.Center}}" y="{{printf "%.1f" .Y}}" dy="-10" text-anchor="middle">{{.Peak}}</text>
-          {{- end}}{{end}}
-        </svg>
-      </div>
+      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5.5 3.2v6.6L8 14.5l-5.5-3.2V4.7zM2.5 4.7L8 8l5.5-3.3M8 8v6.5"/></svg>{{.Text.Models}}</h3>
+      <ul class="tracks" id="models"></ul>
     </div>
     <div class="cell half">
       <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4L6 8l-3.5 4M8 12.5h5.5"/></svg>{{.Text.Tools}}</h3>
-      {{template "tracks" .Tools}}
+      <ul class="tracks" id="tools"></ul>
+    </div>
+    <div class="cell full">
+      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>{{.Text.ProjectTrend}}</h3>
+      <div class="body scroll wide recent" id="trend"></div>
+    </div>
+    <div class="cell full">
+      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>{{.Text.HourlyActivity}}</h3>
+      <div class="body scroll wide" id="hours"></div>
     </div>
   </div>
+</div></section>
+
+<section><div class="rail">
+  <h2 class="eyebrow">{{.Heading .Text.CacheContext}}</h2>
+  <div class="panel dashboard">
+    <div class="cell half">
+      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8z"/></svg>{{.Text.TokenMix}}</h3>
+      <div class="body" id="mix"></div>
+    </div>
+    <div class="cell half">
+      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12l4-4 3 2 5-6"/></svg>{{.Text.CacheTrend}}</h3>
+      <div class="body scroll" id="cache-trend"></div>
+    </div>
+    <div class="cell half">
+      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V10M6 14V4M10 14V7M14 14V12"/></svg>{{.Text.ContextSizes}}</h3>
+      <dl class="stats" id="context-stats"></dl>
+      <div class="body scroll" id="context-sizes"></div>
+    </div>
+    <div class="cell half">
+      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h9M2 12h5"/></svg>{{.Text.LargestContexts}}</h3>
+      <ul class="tracks" id="contexts"></ul>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="rail">
+  <h2 class="eyebrow">{{.Heading .Text.CostliestTurns}}</h2>
+  <div class="panel scroll" id="turns"></div>
+</div></section>
+
+<section><div class="rail">
+  <div class="heading">
+    <h2 class="eyebrow">{{.Heading .Text.Sessions}} <span class="muted" id="session-count"></span></h2>
+    <input class="filter" id="filter" type="search" placeholder="{{.Text.Filter}}" aria-label="{{.Text.Filter}}">
+  </div>
+  <div class="panel scroll">
+    <table id="sessions"><thead></thead></table>
+  </div>
+  <button class="more" type="button" id="more" hidden>{{.Text.ShowMore}}</button>
+</div></section>
+
+<section><div class="rail">
+  <h2 class="eyebrow">{{.Heading .Text.Metrics}}</h2>
+  <dl class="panel stats metrics" id="metrics"></dl>
+</div></section>
+</div>
+
+<section><div class="rail">
+  <h2 class="eyebrow">{{.Heading .Text.Badges}}</h2>
+  <p class="panel empty" id="no-badges"{{if not .NoBadges}} hidden{{end}}>{{.Text.NoBadges}}</p>
+  <ul class="badges">
+    {{- range .Badges}}
+    <li class="panel{{if .Earned}} earned{{end}}" data-badge="{{.ID}}"><span class="icon" aria-hidden="true">{{.Icon}}</span><div><h3>{{.Name}}</h3><p>{{.Description}}</p></div></li>
+    {{- end}}
+  </ul>
+  <p class="remark">{{.Text.BadgeScope}}</p>
 </div></section>
 
 <section><div class="rail">
@@ -93,31 +182,8 @@
     <a href="#wrapped" data-card="{{.Index}}"><img src="{{.Image}}" alt="{{.Title}}" width="{{.Width}}" height="{{.Height}}"></a>
     {{- end}}
   </div>
+  <p class="remark">{{.Text.CardScope}}</p>
 </div></section>
-
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Heading .Text.Metrics}}</h2>
-  <dl class="panel stats metrics">
-    {{- range .Metrics}}
-    <div><dt>{{.Label}}</dt><dd class="{{.Class}}">{{.Value}}</dd></div>
-    {{- end}}
-  </dl>
-</div></section>
-
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Heading .Text.Badges}}</h2>
-  {{- if .Badges}}
-  <ul class="badges">
-    {{- range .Badges}}
-    <li class="panel"><span class="icon" aria-hidden="true">{{.Icon}}</span><div><h3>{{.Name}}</h3><p>{{.Description}}</p></div></li>
-    {{- end}}
-  </ul>
-  {{- else}}
-  <p class="panel empty">{{.Text.NoBadges}}</p>
-  {{- end}}
-</div></section>
-
-{{template "sessions" .}}
 </main>
 <footer><div class="rail">
   <p>{{.Text.EstimateNote}}{{if .Partial}} {{.Text.PartialNote}}{{end}}</p>
@@ -125,33 +191,9 @@
 <dialog class="gallery" id="wrapped" aria-label="{{.Gallery.Title}}">
 {{template "gallery" .Gallery}}
 </dialog>
+<script type="application/json" id="data">{{.Data}}</script>
 <script>
 {{.Script}}
 </script>
 </body>
 </html>
-
-{{- define "tracks"}}
-      <ul class="tracks">
-        {{- range .}}
-        <li><span class="name" title="{{.Full}}"><bdi>{{.Name}}</bdi></span><span class="mono">{{.Value}}</span><span class="mono note">{{.Note}}</span><span class="track"><i class="s{{.Series}}" style="width: {{printf "%.1f" .Width}}%"></i></span></li>
-        {{- else}}
-        <li>-</li>
-        {{- end}}
-      </ul>
-{{- end}}
-
-{{- define "heatmap"}}
-        {{- $size := .Size}}
-        <svg viewBox="0 0 {{.Width}} {{.Height}}" direction="ltr"{{if lt $size 24.0}} class="calendar"{{end}}>
-          {{- range .Rows}}
-          <text class="tick" x="{{.X}}" y="{{.Y}}" text-anchor="end">{{with .Full}}<title>{{.}}</title>{{end}}{{.Text}}</text>
-          {{- end}}
-          {{- range .Columns}}
-          <text class="tick" x="{{.X}}" y="{{.Y}}"{{if eq $size 24.0}} text-anchor="middle"{{end}}>{{.Text}}</text>
-          {{- end}}
-          {{- range .Cells}}
-          <rect class="h{{.Level}}{{if .Tip}} slot{{end}}" x="{{.X}}" y="{{.Y}}" width="{{$size}}" height="{{$size}}" rx="2"{{with .Tip}} data-tip="{{.}}"{{end}}/>
-          {{- end}}
-        </svg>
-{{- end}}

@@ -10,10 +10,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
 	"burnmint/internal/analytics"
+	"burnmint/internal/model"
 	"burnmint/internal/render/term"
 	"burnmint/internal/render/web"
 )
@@ -196,12 +198,22 @@ func (a *app) webData(now time.Time) (web.Data, error) {
 	if len(sessions) == 0 {
 		return web.Data{}, errors.New("no usage found for the selected filters")
 	}
+	used := make([]model.Session, len(sessions)) // parsed also has sessions without usage
+	for i, s := range sessions {
+		used[i] = s.Session
+	}
+	var titles []web.Provider // of the tools with usage
+	for _, p := range a.providers {
+		if slices.ContainsFunc(sessions, func(s analytics.SessionStats) bool { return s.Provider == p.Name() }) {
+			titles = append(titles, web.Provider{Name: p.Name(), Title: p.Title()})
+		}
+	}
 	return web.Data{
 		Sessions:  sessions,
 		Summary:   analytics.Summarize(sessions, a.prices, time.Local),
-		Tools:     analytics.Tools(parsed),
+		Tools:     analytics.Tools(used),
 		Prices:    a.prices,
-		Provider:  sessions[0].Provider,
+		Providers: titles,
 		Generated: now,
 		Location:  time.Local,
 		Locale:    a.locale,

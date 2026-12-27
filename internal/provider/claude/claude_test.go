@@ -229,7 +229,7 @@ func TestGuessProjectKeepsHomeWhole(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "Jane Doe.Smith-Lee")
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	want := normalizePath(filepath.ToSlash(home))
+	want := provider.NormalizePath(filepath.ToSlash(home))
 	key := nonAlphanumeric.ReplaceAllString(want, "-")
 	for folder, project := range map[string]string{key: want, key + "-code-app": want + "/code/app"} {
 		if got := guessProject(folder); got != project {

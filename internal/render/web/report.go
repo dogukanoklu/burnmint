@@ -3,41 +3,21 @@ package web
 import (
 	"html/template"
 	"io"
+	"maps"
+	"math"
+	"slices"
+	"strings"
 	"time"
 
 	"burnmint/assets/brand"
 	"burnmint/internal/analytics"
-	"burnmint/internal/pricing"
+	"burnmint/internal/model"
+	"burnmint/internal/persona"
 	"burnmint/internal/render/i18n"
 )
 
-// topTurns is the number of costliest turns listed per session.
-const topTurns = 5
-
-type reportMetric struct {
-	Label, Value, Class string
-}
-
-type reportTurn struct {
-	Number, Time, Model         string
-	Context, Output             string
-	CacheWrite, CacheRead, Cost string
-	CacheMiss                   string // label of the marker; empty if not a miss
-}
-
-// reportSession is a table row. The Sort fields hold the raw column values.
-type reportSession struct {
-	ID, ShortID, Project, Date string
-	Turns, Peak, HitRate       string
-	Misses, Tokens, Cost       string
-
-	SortDate                    int64
-	SortTurns, SortMisses       int
-	SortPeak, SortTokens        int64
-	SortHitRate, SortCost       float64
-	CostliestTurns, MissedTurns []reportTurn
-}
-
+// reportView is the input of the report template. The page shows the headline
+// and badges as they are, and its script draws everything else from Data.
 type reportView struct {
 	Locale    *i18n.Locale
 	Text      i18n.Text
@@ -45,26 +25,34 @@ type reportView struct {
 	Style     template.CSS
 	Script    template.JS
 	Wordmark  template.HTML
-	Provider  string
+	Source    string
+	Providers []Provider
 	Period    string
 	Generated string
+	Presets   []preset
 
 	Total, Cost, Saved, HitRate string // headline
 	SavedLabel, SavedClass      string
-	Recent                      string // tokens of the last 24 hours; empty if none
 
-	Projects, Models, Tools []track
-	Activity                []reportMetric
-	Calendar, Trend         heatmap
-	Chart                   chartView
-	Hours                   hourChart
-	Metrics                 []reportMetric
-	Partial                 bool
-	Badges                  []badge
-	Sessions                []reportSession
+	Partial  bool
+	Badges   []reportBadge
+	NoBadges bool // none is earned
+	Data     reportData
 
 	Gallery gallery
 	Notes   []reportNote
+}
+
+// preset is a period that ends today.
+type preset struct {
+	Days  int
+	Label string
+}
+
+type reportBadge struct {
+	badge
+	ID     persona.Badge
+	Earned bool
 }
 
 // reportNote is a banknote that leads to the wrapped cards.
@@ -76,24 +64,52 @@ type reportNote struct {
 // Heading formats a section label.
 func (v reportView) Heading(text string) string { return v.Locale.Upper(text) }
 
-// HeatLevels lists the steps of the heatmap legend.
-func (reportView) HeatLevels() []int { return []int{0, 1, 2, 3, 4} }
+// reportData is read by the script of the report. Times are minutes since 1970
+// on the local clock, so that the script needs no time zone.
+type reportData struct {
+	Text      i18n.Text
+	Format    i18n.Format
+	Now       int64
+	Providers []Provider
+	Projects  []string
+	Models    []reportModel
+	Tools     []string
+	Badges    map[string][]persona.Badge // by provider
+	Sessions  []reportSession
+}
+
+type reportModel struct {
+	Name   string
+	Priced bool
+}
+
+type reportSession struct {
+	ID       string
+	Provider string
+	Project  int // index of the project
+	Last     int64
+	// Compactions and Tools hold only what no turn accounts for.
+	Compactions int
+	Tools       []int64 // pairs of tool and calls
+	Turns       []reportTurn
+}
+
+// reportTurn lists the minutes since the previous turn, the model, the input,
+// cache write, cache read, and output tokens, the cost and cache savings in
+// millionths of a dollar, the flags, and the tools of a turn. It is a list to
+// keep reports with many turns small.
+type reportTurn []int64
+
+// Flags of a turn.
+const (
+	turnMissedCache = 1 << iota
+	turnAfterCompaction
+	turnUndated
+)
 
 // ReportHTML writes the detailed report.
 func ReportHTML(w io.Writer, d Data) error {
-	badges, err := d.badges()
-	if err != nil {
-		return err
-	}
 	l, text, sum := d.Locale, d.Locale.Text, d.Summary
-	chart, err := newChart(sum.Days, sum.Models, l)
-	if err != nil {
-		return err
-	}
-	dates, err := usageByDate(sum.Days)
-	if err != nil {
-		return err
-	}
 	cards, err := WrappedCards(d)
 	if err != nil {
 		return err
@@ -110,20 +126,9 @@ func ReportHTML(w io.Writer, d Data) error {
 		}
 		style, script = style+css, script+js
 	}
-
-	topTool := "-"
-	if len(d.Tools.Tools) > 0 {
-		topTool = d.Tools.Tools[0].Name
-	}
-	topModel := "-"
-	if len(sum.Models) > 0 {
-		topModel = sum.Models[0].Model
-	}
-	costliestSession, costliestTurn := d.costliest()
-	current, longest := streaks(dates, d.Generated.In(d.Location))
-	recent := ""
-	if n := d.tokensSince(d.Generated.Add(-24 * time.Hour)); n > 0 {
-		recent = l.Short(n)
+	var titles []string
+	for _, p := range d.Providers {
+		titles = append(titles, p.Title)
 	}
 	view := reportView{
 		Locale:    l,
@@ -132,126 +137,135 @@ func ReportHTML(w io.Writer, d Data) error {
 		Style:     template.CSS(style),
 		Script:    template.JS(script),
 		Wordmark:  svg(brand.AnimatedWordmark),
-		Provider:  d.Provider,
+		Source:    strings.Join(titles, " + "),
+		Providers: d.Providers,
 		Period:    d.period(),
 		Generated: l.Time(d.Generated.In(d.Location)),
 
-		Total:   l.Number(sum.Usage.Total()),
-		Cost:    l.Cost(sum.Cost),
-		HitRate: l.Percent(analytics.CacheHitPercent(sum.Usage)),
-		Recent:  recent,
+		Total:      l.Number(sum.Usage.Total()),
+		Cost:       l.Cost(sum.Cost),
+		HitRate:    l.Percent(analytics.CacheHitPercent(sum.Usage)),
+		SavedLabel: text.CacheSaved,
+		SavedClass: "mint",
 
-		Projects: d.projectTracks(),
-		Models:   d.modelTracks(),
-		Tools:    d.toolTracks(),
-		Activity: []reportMetric{
-			{text.ActiveDays, l.Number(int64(len(dates))), ""},
-			{text.CurrentStreak, l.Count(current, text.Day), ""},
-			{text.LongestStreak, l.Count(longest, text.Day), ""},
-			{text.Session.Other, l.Number(int64(sum.Sessions)), ""},
-		},
-		Calendar: newCalendar(d, dates),
-		Trend:    newTrend(d, dates),
-		Chart:    chart,
-		Hours:    newHourChart(sum.TurnsByHour, l),
-		Metrics: []reportMetric{
-			{text.Turn.Other, l.Number(int64(sum.Turns)), ""},
-			{text.PeakContext, l.Short(sum.PeakContext), ""},
-			{text.CacheMisses, l.Number(int64(sum.CacheMisses)), ""},
-			{text.Output, l.Short(sum.Usage.OutputTokens), ""},
-			{text.TopModel, l.Isolate(topModel), ""},
-			{text.TopTool, l.Isolate(topTool), ""},
-			{text.TopSession, l.Cost(costliestSession), "amber"},
-			{text.TopTurn, l.Cost(costliestTurn), "amber"},
-		},
 		Partial: sum.Cost.Partial(),
-		Badges:  badges,
+		Data:    d.reportData(),
 		Gallery: d.gallery(cards, nil),
+	}
+	for _, days := range []int{7, 30, 90} {
+		view.Presets = append(view.Presets, preset{days, l.Count(days, text.Day)})
+	}
+	saving := sum.Cost
+	if saving.CacheSaved < 0 {
+		saving.CacheSaved = -saving.CacheSaved
+		view.SavedLabel, view.SavedClass = text.CacheSurcharge, "amber"
+	}
+	view.Saved = l.Saved(saving)
+
+	earned := persona.Assign(sum, d.Tools)
+	view.NoBadges = len(earned) == 0
+	for _, id := range persona.All() {
+		b, err := d.badge(id)
+		if err != nil {
+			return err
+		}
+		view.Badges = append(view.Badges, reportBadge{b, id, slices.Contains(earned, id)})
 	}
 	for i, c := range cards {
 		if c.Animated {
 			view.Notes = append(view.Notes, reportNote{c, i})
 		}
 	}
-	saving := sum.Cost
-	view.SavedLabel, view.SavedClass = text.CacheSaved, "mint"
-	if saving.CacheSaved < 0 {
-		saving.CacheSaved = -saving.CacheSaved
-		view.SavedLabel, view.SavedClass = text.CacheSurcharge, "amber"
-	}
-	view.Saved = l.Saved(saving)
-	for _, s := range d.Sessions {
-		view.Sessions = append(view.Sessions, d.reportSession(s))
-	}
 	return execute(w, "report.html.tmpl", view)
 }
 
-// costliest returns the highest cost of a single session and a single turn.
-func (d Data) costliest() (session, turn pricing.Estimate) {
-	for i, s := range d.Sessions {
-		if i == 0 || s.Cost.Cost > session.Cost {
-			session = s.Cost
-		}
-		if top := analytics.RankTurns(s.Turns, d.Prices, 1).ByCost; len(top) > 0 && top[0].Cost.Cost > turn.Cost {
-			turn = top[0].Cost
-		}
+func (d Data) reportData() reportData {
+	data := reportData{
+		Text: d.Locale.Text, Format: d.Locale.Format(), Now: d.minutes(d.Generated), Providers: d.Providers,
+		Badges: make(map[string][]persona.Badge),
 	}
-	return session, turn
+	for _, p := range d.Providers {
+		var stats []analytics.SessionStats
+		var sessions []model.Session
+		for _, s := range d.Sessions {
+			if s.Provider == p.Name {
+				stats, sessions = append(stats, s), append(sessions, s.Session)
+			}
+		}
+		data.Badges[p.Name] = persona.Assign(analytics.Summarize(stats, d.Prices, d.Location), analytics.Tools(sessions))
+	}
+
+	projects, models, tools := make(index), make(index), make(index)
+	for _, s := range d.Sessions {
+		row := reportSession{
+			ID: s.ID, Provider: s.Provider, Project: int(projects.of(s.Project)), Last: d.minutes(s.LastActiveAt),
+			Compactions: s.Compactions,
+		}
+		remaining := maps.Clone(s.ToolCounts)
+		previous := int64(0)
+		for _, t := range analytics.AnalyzeTurns(s.Turns, d.Prices) {
+			at, flags := d.minutes(t.Timestamp), int64(0)
+			if t.Timestamp.IsZero() {
+				at, flags = row.Last, turnUndated
+			}
+			if t.CacheMiss {
+				flags |= turnMissedCache
+			}
+			if t.IsCompaction {
+				flags |= turnAfterCompaction
+				row.Compactions = max(0, row.Compactions-1)
+			}
+			turn := reportTurn{
+				at - previous, models.of(t.Model),
+				t.Usage.InputTokens, t.Usage.CacheWriteTokens, t.Usage.CacheReadTokens, t.Usage.OutputTokens,
+				micros(t.Cost.Cost), micros(t.Cost.CacheSaved), flags,
+			}
+			for _, name := range t.ToolNames {
+				turn = append(turn, tools.of(name))
+				remaining[name]--
+			}
+			row.Turns = append(row.Turns, turn)
+			previous = at
+		}
+		for _, name := range slices.Sorted(maps.Keys(remaining)) {
+			if n := remaining[name]; n > 0 {
+				row.Tools = append(row.Tools, tools.of(name), int64(n))
+			}
+		}
+		data.Sessions = append(data.Sessions, row)
+	}
+	data.Projects, data.Tools = projects.names(), tools.names()
+	for _, name := range models.names() {
+		_, priced := d.Prices.Lookup(name)
+		data.Models = append(data.Models, reportModel{name, priced})
+	}
+	return data
 }
 
-func (d Data) reportSession(s analytics.SessionStats) reportSession {
-	l := d.Locale
-	hit := analytics.CacheHitPercent(s.Usage)
-	row := reportSession{
-		ID:      s.ID,
-		ShortID: s.ID[:min(8, len(s.ID))],
-		Project: s.Project,
-		Date:    l.Time(s.LastActiveAt.In(d.Location)),
-		Turns:   l.Number(int64(len(s.Turns))),
-		Peak:    l.Short(s.PeakContext),
-		HitRate: l.Percent(hit),
-		Misses:  l.Number(int64(s.CacheMisses)),
-		Tokens:  l.Short(s.Usage.Total()),
-		Cost:    l.Cost(s.Cost),
-
-		SortDate:    s.LastActiveAt.Unix(),
-		SortTurns:   len(s.Turns),
-		SortMisses:  s.CacheMisses,
-		SortPeak:    s.PeakContext,
-		SortTokens:  s.Usage.Total(),
-		SortHitRate: hit,
-		SortCost:    s.Cost.Cost,
-	}
-	for _, t := range analytics.RankTurns(s.Turns, d.Prices, topTurns).ByCost {
-		row.CostliestTurns = append(row.CostliestTurns, d.reportTurn(t))
-	}
-	for _, t := range analytics.AnalyzeTurns(s.Turns, d.Prices) {
-		if t.CacheMiss {
-			row.MissedTurns = append(row.MissedTurns, d.reportTurn(t))
-		}
-	}
-	return row
+// minutes converts t to minutes since 1970 on the local clock.
+func (d Data) minutes(t time.Time) int64 {
+	_, offset := t.In(d.Location).Zone()
+	return int64(math.Floor(float64(t.Unix()+int64(offset)) / 60))
 }
 
-func (d Data) reportTurn(t analytics.TurnStats) reportTurn {
-	l := d.Locale
-	when := t.Timestamp
-	if !when.IsZero() {
-		when = when.In(d.Location)
+func micros(dollars float64) int64 { return int64(math.Round(dollars * 1e6)) }
+
+// index numbers names in the order of their first use.
+type index map[string]int64
+
+func (x index) of(name string) int64 {
+	i, ok := x[name]
+	if !ok {
+		i = int64(len(x))
+		x[name] = i
 	}
-	miss := ""
-	if t.CacheMiss {
-		miss = l.Text.CacheMisses
+	return i
+}
+
+func (x index) names() []string {
+	names := make([]string, len(x))
+	for name, i := range x {
+		names[i] = name
 	}
-	return reportTurn{
-		Number:     l.Isolate("#" + l.Number(int64(t.Number))),
-		Time:       l.Time(when),
-		Model:      t.Model,
-		Context:    l.Short(t.Usage.Context()),
-		Output:     l.Short(t.Usage.OutputTokens),
-		CacheWrite: l.Short(t.Usage.CacheWriteTokens),
-		CacheRead:  l.Short(t.Usage.CacheReadTokens),
-		Cost:       l.Cost(t.Cost),
-		CacheMiss:  miss,
-	}
+	return names
 }

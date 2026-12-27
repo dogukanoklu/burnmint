@@ -4,6 +4,7 @@ package term
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -255,6 +256,7 @@ func (r *Renderer) models(b *strings.Builder, models []analytics.ModelStats) {
 
 // Sessions renders a table of sessions.
 func (r *Renderer) Sessions(sessions []analytics.SessionStats) error {
+	mixed := slices.ContainsFunc(sessions, func(s analytics.SessionStats) bool { return s.Provider != sessions[0].Provider })
 	rows := make([][]string, len(sessions))
 	for i, s := range sessions {
 		rows[i] = []string{
@@ -264,16 +266,23 @@ func (r *Renderer) Sessions(sessions []analytics.SessionStats) error {
 			short(s.Usage.OutputTokens), short(s.Usage.CacheWriteTokens), short(s.Usage.CacheReadTokens),
 			percent(analytics.CacheHitPercent(s.Usage)), short(s.Usage.Total()), cost(s.Cost), r.project(s.Project),
 		}
+		if mixed {
+			rows[i] = append(rows[i], clean(s.Provider))
+		}
 	}
-	var b strings.Builder
-	r.table(&b, []column{
+	columns := []column{
 		{title: "Date"}, {title: "Session", style: cyan}, {title: "Turns", right: true},
 		{title: "Peak", right: true}, {title: "150k+", right: true}, {title: "200k+", right: true},
 		{title: "Cmpct", right: true}, {title: "Miss", right: true},
 		{title: "Out", right: true}, {title: "C.Write", right: true}, {title: "C.Read", right: true},
 		{title: "Hit%", right: true}, {title: "Total", right: true, style: green},
 		{title: "Cost", right: true, style: yellow}, {title: "Project"},
-	}, rows)
+	}
+	if mixed {
+		columns = append(columns, column{title: "Tool"})
+	}
+	var b strings.Builder
+	r.table(&b, columns, rows)
 	return r.flush(&b)
 }
 
