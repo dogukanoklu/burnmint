@@ -3,6 +3,15 @@
 /burnmint.exe
 /dist/
 
+# Generated reports
+/burnmint-wrapped*
+/wrapped-out/
+/burnmint-report.html
+
+# Local design drafts with personal usage data
+/burnmint-wrappers/
+/burmint-wrappers/
+
 # Go
 *.test
 *.out
