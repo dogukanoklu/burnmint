@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="64" viewBox="0 0 288 64" role="img" aria-label="burnmint">
+  <style>
+    .spark { animation: spark 1.6s steps(2, end) infinite; }
+    .flame { animation: breathe 2.4s ease-in-out infinite; }
+    .cursor { animation: blink 1s steps(1, end) infinite; }
+    @keyframes spark { 50% { opacity: .35; } }
+    @keyframes breathe { 50% { transform: translateY(-1px); } }
+    @keyframes blink { 50% { fill-opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .spark, .flame, .cursor { animation: none; }
+    }
+  </style>
+  <!-- Static square with a window; the plate behind the window carries the flame cutout and overlaps its edges -->
+  <path fill="#4ADE80" fill-rule="evenodd" d="M8 8H44V20H56V56H8ZM16 12H40V24H48V52H16Z"/>
+  <path class="flame" fill="#4ADE80" fill-rule="evenodd" d="M12 10H42V22H52V54H12ZM34 16 44 31V41L37 48 32 38 27 48 20 41V23L27 30Z"/>
+  <path class="spark" fill="#FBBF24" d="M48 8h8v8h-8z"/>
+  <text x="68" y="46" fill="#F3F4F6" font-family="ui-monospace, 'JetBrains Mono', 'Cascadia Code', monospace" font-size="40" font-weight="700" textLength="216">burn<tspan fill="#4ADE80">mint</tspan><tspan class="cursor" fill="#FBBF24">_</tspan></text>
+</svg>

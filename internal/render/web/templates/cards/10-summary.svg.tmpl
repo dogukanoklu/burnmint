@@ -1,0 +1,57 @@
+{{template "open" .}}
+<rect width="1080" height="800" fill="#4ADE80"/>
+{{.Text 73 112 32 580 "ink" .SummaryTitle}}
+{{.Text 1007 112 32 340 "medium end ink" .Date}}
+{{.Text 73 208 82 934 "tight ink" .T.SummaryLine1}}
+{{.Text 73 290 82 934 "tight ink" .T.SummaryLine2}}
+<g aria-hidden="true">{{.Stretch 73 706 352 934 "ink" .Total}}{{.Stretch 73 670 352 934 "amber" .Total}}{{.Stretch 73 634 352 934 "deep" .Total}}</g>
+{{.Stretch 73 598 352 934 "paper" .Total}}
+{{.Text 73 765 34 420 "ink" .T.Spent}}
+{{.Text 1007 765 34 480 "medium end ink" .Activity}}
+<rect y="800" width="1080" height="580" fill="#F3F4F6"/>
+{{.Text 73 894 52 934 "ink" .Leader}}
+{{- range $i, $t := .Topics}}
+{{$.Text 73 ($.At 972 106 $i) 36 50 (print (or (and (eq $i 0) "ink") "soft")) ($.Rank $i)}}
+{{$.Text 138 ($.At 972 106 $i) 36 440 "ink" .Name}}
+{{$.Text 878 ($.At 972 106 $i) 34 270 "end ink" .Tokens}}
+{{$.Text 1007 ($.At 972 106 $i) 30 112 "medium end soft" .Share}}
+<g {{$.Mirror}}>
+<rect x="136" y="{{$.At 992 106 $i}}" width="872" height="18" rx="4" fill="#9CA3AF" opacity=".35"/>
+<rect x="136" y="{{$.At 992 106 $i}}" width="{{printf "%.1f" ($.Bar .Fraction)}}" height="18" rx="{{if lt ($.Bar .Fraction) 8.0}}1{{else}}4{{end}}" fill="#4ADE80"/>
+</g>
+{{- end}}
+<g {{.Mirror}}>
+<rect y="1380" width="540" height="230" fill="#FBBF24"/>
+<rect x="540" y="1380" width="540" height="230" fill="#2D4E2F"/>
+</g>
+{{.Text 74 1446 30 440 "medium ink" .CostLabel}}
+{{.Text 72 1536 84 446 "tight ink" .Cost}}
+{{.Text 74 1580 24 440 "medium ink" .Costliest}}
+{{.Text 590 1446 30 420 "medium paper" .SavedLabel}}
+{{.Text 588 1536 84 422 "tight mint" .Saved}}
+{{.Text 590 1580 24 420 "medium paper" .SavingsRate}}
+<rect y="1610" width="1080" height="310" fill="#0a0a0b"/>
+{{.Text 73 1690 48 800 "paper" .Persona.Name}}
+{{.Text 73 1735 28 800 "medium muted" .Persona.Description}}
+{{- if .Persona.Moon}}
+<path {{.Mirror}} fill="#4ADE80" d="M968 1652A44 44 0 1 0 1008 1716A36 36 0 0 1 968 1652Z"/>
+{{- else if .Persona.Icon}}
+<g transform="translate({{if .Locale.RTL}}72{{else}}916{{end}} 1642) scale(1.45)">{{.Persona.Icon}}</g>
+{{- end}}
+<g {{.Mirror}}>
+<g fill="#9CA3AF" opacity=".5"><rect x="72" y="1826" width="936" height="4" rx="2"/><path d="M70.5 1819h3v18h-3zM304.5 1819h3v18h-3zM538.5 1819h3v18h-3zM772.5 1819h3v18h-3zM1006.5 1819h3v18h-3z"/></g>
+{{- range .Timeline.Marks}}
+<circle cx="{{.X}}" cy="1828" r="12" fill="#4ADE80" stroke="#0a0a0b" stroke-width="4"/>
+{{- end}}
+</g>
+{{- with .Timeline.Start}}
+{{$.Text 73 1876 24 100 "medium muted" .}}
+{{- end}}
+{{- with .Timeline.End}}
+{{$.Text 1007 1876 24 100 "medium end muted" .}}
+{{- end}}
+{{- range .Timeline.Marks}}
+{{$.Text .LabelX 1802 28 130 "middle paper" .Time}}
+{{$.Text .LabelX 1876 24 134 "medium middle paper" .Name}}
+{{- end}}
+</svg>

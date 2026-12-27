@@ -1,0 +1,23 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#0a0a0b"/>
+{{template "header" (.Header "paper")}}
+<circle cx="540" cy="690" r="440" fill="none" stroke="#4ADE80" stroke-width="2" opacity=".35"/>
+<circle cx="540" cy="690" r="400" fill="#4ADE80"/>
+<circle cx="540" cy="690" r="378" fill="none" stroke="#0a0a0b" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 25.4"/>
+<path id="ring" fill="none" d="M540 374A316 316 0 1 1 539.9 374"/>
+<text font-size="{{.RingSize}}" class="extra ink" direction="ltr"><textPath href="#ring" textLength="1975" lengthAdjust="spacing">{{.Ring}}</textPath></text>
+<circle cx="540" cy="690" r="272" fill="#F3F4F6"/>
+<circle cx="540" cy="690" r="246" fill="none" stroke="#0a0a0b" stroke-width="3"/>
+<g transform="translate(540 690) scale(1.12)">
+<path fill="#4ADE80" d="M10-180C30-100 130-60 130 50 130 130 70 180 0 180-75 180-130 128-130 55-130 0-100-35-70-60-68-20-50 0-25 5-50-70-25-140 10-180Z"/>
+<path fill="#0a0a0b" d="M5 20C20 60 65 80 65 125 65 160 35 180 0 180-35 180-62 158-62 125-62 90-30 65 5 20Z"/>
+</g>
+{{.Text 72 1310 134 936 "black tight paper" .T.IntroTitle}}
+{{.Text 72 1445 128 936 "serif mint" .T.IntroAccent}}
+<g {{.Mirror}}>
+<path d="M0 1620C270 1500 620 1720 1080 1540V1920H0Z" fill="#FBBF24"/>
+<path d="M0 1700C330 1620 700 1830 1080 1650V1920H0Z" fill="#2D4E2F"/>
+<path d="M0 1790C360 1720 720 1890 1080 1760V1920H0Z" fill="#4ADE80"/>
+</g>
+{{.Text 72 1876 36 936 "ink" .T.IntroHint}}
+</svg>

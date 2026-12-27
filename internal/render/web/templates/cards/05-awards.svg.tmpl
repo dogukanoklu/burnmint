@@ -1,0 +1,30 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#F3F4F6"/>
+{{template "header" (.Header "ink")}}
+{{.Text 72 262 104 936 "black tight ink" .T.AwardsTitle}}
+{{.Text 72 338 46 936 "serif deep" .Answer}}
+<g {{.Mirror}}>
+<rect x="72" y="390" width="456" height="700" rx="40" fill="#0a0a0b"/>
+<rect x="552" y="390" width="456" height="700" rx="40" fill="#4ADE80"/>
+<rect x="72" y="1114" width="456" height="700" rx="40" fill="#FBBF24"/>
+<rect x="552" y="1114" width="456" height="700" rx="40" fill="#2D4E2F"/>
+{{- /* Gem */}}
+<g stroke="#0a0a0b" stroke-width="4" stroke-linejoin="round"><path d="M180 615L232 545H368L420 615L300 770Z" fill="#F3F4F6"/><path d="M180 615H420L300 770Z" fill="#9CA3AF"/><path d="M250 615L300 545L350 615L300 770Z" fill="#FBBF24"/></g>
+<g fill="#4ADE80"><path d="M150 530l9 25 25 9-25 9-9 25-9-25-25-9 25-9z"/><path d="M448 680l8 20 20 8-20 8-8 20-8-20-20-8 20-8z"/></g>
+{{- /* Race track */}}
+<g fill="none" stroke="#0a0a0b" stroke-linecap="round"><rect x="610" y="540" width="340" height="230" rx="115" stroke-width="16"/><rect x="645" y="575" width="270" height="160" rx="80" stroke-width="6" stroke-dasharray="18 18"/><rect x="680" y="610" width="200" height="90" rx="45" stroke-width="16"/></g>
+<circle cx="862" cy="558" r="30" fill="#F3F4F6" stroke="#0a0a0b" stroke-width="8"/>
+{{- /* Memory cards */}}
+<g stroke="#0a0a0b" stroke-width="5"><rect x="212" y="1262" width="210" height="150" rx="20" fill="#0a0a0b"/><rect x="192" y="1292" width="210" height="150" rx="20" fill="#9CA3AF"/><rect x="172" y="1322" width="210" height="150" rx="20" fill="#F3F4F6"/></g>
+{{- /* Spotlight */}}
+<path d="M752 1250H808L918 1470H642Z" fill="#F3F4F6"/><ellipse cx="780" cy="1470" rx="138" ry="30" fill="#4ADE80"/><rect x="740" y="1224" width="80" height="34" rx="10" fill="#0a0a0b"/><path d="M780 1362l17 40 43 4-33 29 10 43-37-23-37 23 10-43-33-29 43-4z" fill="#0a0a0b"/>
+</g>
+<path {{if .Locale.RTL}}transform="translate(526 0)"{{end}} d="M243 1397l30 30 58-60" fill="none" stroke="#2D4E2F" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+{{- range $i, $a := .Awards}}
+{{- $c := index $.AwardColors $i}}
+{{$.Text ($.At 112 480 .Column) ($.At 474 724 .Line) 40 376 (print "extra " $c.Title) .Title}}
+{{$.Text ($.At 112 480 .Column) ($.At 896 724 .Line) 128 376 (print "black tight " $c.Value) .Value}}
+{{$.Text ($.At 112 480 .Column) ($.At 950 724 .Line) 30 376 (print "medium " $c.Value) .Note}}
+{{$.Text ($.At 112 480 .Column) ($.At 1050 724 .Line) 56 376 (print "black " $c.Winner) .Winner}}
+{{- end}}
+</svg>

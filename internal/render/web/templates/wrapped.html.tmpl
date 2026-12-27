@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="{{.Locale.Code}}" dir="{{.Locale.Dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>{{.Title}} · burnmint</title>
+<link rel="icon" href="{{.Favicon}}">
+<style>
+{{.Style}}
+</style>
+<noscript><style>nav { display: none; }</style></noscript>
+</head>
+<body class="gallery">
+{{template "gallery" .}}
+<script>
+{{.Script}}
+</script>
+</body>
+</html>
+
+{{- define "gallery"}}
+<header>
+  <div class="brand" dir="ltr">{{.Wordmark}}</div>
+  <p class="title"><b>{{.Title}}</b> {{.Period}}</p>
+  <button class="close" type="button" aria-label="{{.T.Close}}"><span aria-hidden="true">×</span></button>
+</header>
+<div class="stage">
+  <ol id="cards" tabindex="0" aria-label="{{.Title}}">
+    {{- range .Cards}}
+    <li><img{{if .Animated}} class="wide"{{end}} src="{{.Image}}" alt="{{.Title}}" width="{{.Width}}" height="{{.Height}}"></li>
+    {{- end}}
+  </ol>
+</div>
+<footer>
+  <nav>
+    <button class="step" type="button" id="previous" aria-label="{{.T.Previous}}"><span aria-hidden="true">←</span></button>
+    <div class="dots">{{range .Cards}}<button type="button" aria-label="{{.Title}}"></button>{{end}}</div>
+    <button class="step" type="button" id="next" aria-label="{{.T.Next}}"><span aria-hidden="true">→</span></button>
+  </nav>
+  {{- range $card := .Cards}}
+  <div class="files"><span>{{.Title}}</span>
+    {{- range .Files}}<a href="{{$card.Name}}.{{.}}">{{.}}</a>
+    {{- else}}<button type="button" data-save="{{.Name}}.png">png</button><button type="button" data-save="{{.Name}}.svg">svg</button>
+    {{- end}}</div>
+  {{- end}}
+</footer>
+{{- end}}

@@ -1,0 +1,57 @@
+:root { --bg: #0a0a0b; --surface: #0F0F12; --border: #1f2421; --mint: #4ADE80; --text: #F3F4F6; --muted: #9CA3AF;
+  --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+/* The gallery is a page of its own, or a dialog of the report. */
+.gallery { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.5 Inter, system-ui, 'Segoe UI', 'Noto Sans Arabic', sans-serif; }
+dialog.gallery { width: 100vw; max-width: none; max-height: none; padding: 0; border: 0; }
+dialog.gallery:not([open]) { display: none; }
+html:has(dialog.gallery[open]) { overflow: hidden; }
+.gallery header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 14px 32px; border-bottom: 1px solid var(--border); }
+.brand svg { display: block; width: 180px; height: auto; }
+.title { margin: 0; margin-inline-start: auto; font: 500 13px var(--mono); color: var(--muted); }
+.title b { color: var(--mint); font-weight: 600; }
+.gallery .close { width: 36px; height: 36px; background: var(--surface); border: 1px solid var(--border); border-radius: 50%; font-size: 20px; line-height: 1; }
+.gallery .close:hover { border-color: var(--mint); }
+body.gallery .close { display: none; }
+
+/* The side padding lets the first and last card reach the center. */
+.stage { --height: max(360px, min(calc(100vh - 260px), 960px)); position: relative; flex: 1; display: flex; align-items: center; overflow: hidden; }
+.stage::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(var(--border) 1px, transparent 1px) 50% 0 / 72px 72px, linear-gradient(90deg, var(--border) 1px, transparent 1px) 50% 0 / 72px 72px;
+  mask-image: radial-gradient(closest-side, #000, transparent);
+}
+#cards { position: relative; display: flex; align-items: center; margin: 0; gap: 32px; width: 100%; padding: 24px calc(50% - var(--height) * 9 / 32); overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; scrollbar-width: none; }
+#cards::-webkit-scrollbar { display: none; }
+#cards li { flex: none; scroll-snap-align: center; }
+#cards img { display: block; height: var(--height); width: calc(var(--height) * 9 / 16); border: 1px solid var(--border); border-radius: 16px; }
+#cards img.wide { width: min(calc(100vw - 32px), calc(var(--height) * 1.4)); height: auto; }
+.js #cards img { opacity: .35; transform: scale(.92); }
+.js #cards .current img { opacity: 1; transform: none; }
+
+.gallery footer { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 32px 20px; border-top: 1px solid var(--border); }
+.gallery nav { display: flex; align-items: center; gap: 16px; max-width: 100%; }
+.gallery button { font: inherit; color: inherit; cursor: pointer; }
+.gallery .step { flex: none; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--mint); font-size: 18px; }
+.step:hover { border-color: var(--mint); }
+.step:disabled { opacity: .35; cursor: default; border-color: var(--border); }
+[dir=rtl] .step span { display: inline-block; transform: scaleX(-1); }
+.dots { display: flex; width: 380px; gap: 4px; min-width: 0; }
+.dots button { flex: 0 1 28px; min-width: 0; height: 24px; padding: 10px 0; border: 0; background: none; }
+.dots button::before { content: ""; display: block; height: 4px; border-radius: 2px; background: #374151; }
+.dots [aria-current]::before { background: var(--mint); }
+.files { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; min-height: 32px; }
+.files[hidden] { display: none; }
+.files span { font-weight: 600; }
+.gallery .files :is(a, button) { padding: 4px 12px; color: var(--mint); background: none; border: 1px solid var(--border); border-radius: 99px; font: 600 12px var(--mono); text-decoration: none; }
+.gallery .files :is(a, button):hover { border-color: var(--mint); }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .gallery :is(header, footer) { padding-inline: 16px; }
+  .title { order: 1; width: 100%; }
+  .gallery .close { margin-inline-start: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #cards { scroll-behavior: smooth; }
+  #cards img { transition: opacity .25s, transform .25s; }
+}

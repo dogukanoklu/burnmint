@@ -1,0 +1,21 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#FBBF24"/>
+{{template "header" (.Header "ink")}}
+{{.Text 72 236 60 936 "serif ink" .T.GuessKicker}}
+{{.Text 72 390 100 936 "black tight ink" .T.GuessLine1}}
+{{.Text 72 506 100 936 "black tight ink" .T.GuessLine2}}
+{{.Text 72 622 100 936 "black tight deep" .T.GuessLine3}}
+<circle cx="540" cy="928" r="230" fill="#0a0a0b"/>
+<circle cx="540" cy="928" r="262" fill="none" stroke="#0a0a0b" stroke-width="6" stroke-dasharray="4 28" stroke-linecap="round"/>
+{{.Text 540 1046 340 400 "black middle mint" (or (and .Locale.RTL "؟") "?")}}
+{{- range .Topics}}
+<g {{$.Mirror}}>
+<rect x="{{$.At 72 480 .Column}}" y="{{$.At 1220 224 .Line}}" width="456" height="200" rx="36" fill="#F3F4F6" stroke="#0a0a0b" stroke-width="5"/>
+<circle cx="{{$.At 140 480 .Column}}" cy="{{$.At 1320 224 .Line}}" r="40" fill="#0a0a0b"/>
+</g>
+{{$.Text ($.At 140 480 .Column) ($.At 1333 224 .Line) 36 60 "middle paper" .Letter}}
+{{$.Text ($.At 208 480 .Column) ($.At 1337 224 .Line) 48 296 "ink" .Name}}
+{{- end}}
+{{.Text 540 1732 34 936 "serif middle ink" .T.GuessHint}}
+{{.Text 540 1824 44 936 "black middle ink" .T.GuessNext}}
+</svg>

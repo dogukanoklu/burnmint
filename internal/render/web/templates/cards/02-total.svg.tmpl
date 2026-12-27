@@ -1,0 +1,20 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#4ADE80"/>
+{{template "header" (.Header "ink")}}
+{{.Text 72 236 60 936 "serif ink" .T.TotalKicker}}
+<g fill="none" stroke="#0a0a0b" stroke-width="4" aria-hidden="true">
+<g opacity=".25">{{.Stretch 72 520 300 936 "black" .Total}}{{.Stretch 72 1472 300 936 "black" .Total}}</g>
+<g opacity=".6">{{.Stretch 72 758 300 936 "black" .Total}}{{.Stretch 72 1234 300 936 "black" .Total}}</g>
+</g>
+<g aria-hidden="true" transform="translate({{if .Locale.RTL}}-12{{else}}12{{end}} 12)">{{.Stretch 72 996 300 936 "black ink" .Total}}</g>
+{{.Stretch 72 996 300 936 "black paper" .Total}}
+{{.Text 72 1606 88 936 "black tight ink" .T.TotalVerb}}
+<rect x="72" y="1660" width="936" height="190" rx="32" fill="#0a0a0b"/>
+{{.Text 222 1755 68 230 "black middle paper" .Sessions}}
+{{.Text 472 1755 68 230 "black middle paper" .Turns}}
+{{.Text 802 1755 68 390 "black middle mint" .TurnAverage}}
+{{.Text 222 1810 28 230 "medium middle paper" .SessionsLabel}}
+{{.Text 472 1810 28 230 "medium middle paper" .TurnsLabel}}
+{{.Text 802 1810 28 390 "medium middle paper" .T.PerTurn}}
+<path {{.Mirror}} d="M347 1695V1815M597 1695V1815" stroke="#2D4E2F" stroke-width="3"/>
+</svg>

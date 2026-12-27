@@ -1,0 +1,44 @@
+{{- /* Elements shared by all cards. */}}
+{{define "open" -}}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{.Width}}" height="{{.Height}}" viewBox="0 0 {{.Width}} {{.Height}}" lang="{{.Locale.Code}}" direction="{{.Locale.Dir}}" font-family="Poppins, Arial, sans-serif" font-weight="700">
+<title>{{.Title}}</title>
+<style>
+.black { font-weight: 900; }
+.extra { font-weight: 800; }
+.medium { font-weight: 500; }
+.regular { font-weight: 400; }
+.mono { font-family: 'Space Mono', ui-monospace, 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; }
+.serif { font-family: Lora, Georgia, 'Times New Roman', serif; font-weight: 500;{{if not .Locale.RTL}} font-style: italic;{{end}} }
+{{- if not .Locale.RTL}}
+.tight { letter-spacing: -.035em; }
+.wide { letter-spacing: .03em; }
+{{- end}}
+.middle { text-anchor: middle; }
+.end { text-anchor: end; }
+.ink { fill: #0a0a0b; }
+.soft { fill: #0a0a0b; opacity: .65; }
+.paper { fill: #F3F4F6; }
+.muted { fill: #9CA3AF; }
+.mint { fill: #4ADE80; }
+.deep { fill: #2D4E2F; }
+.amber { fill: #FBBF24; }
+</style>
+{{- end}}
+
+{{- /* All animations repeat within web.Loop. The variable --time shifts them to
+draw single frames. */}}
+{{define "clock" -}}
+* { animation-delay: calc(var(--delay, 0s) - var(--time, 0s)) !important; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+{{- end}}
+
+{{define "header" -}}
+<g {{.Mirror}} fill="{{.Color}}">
+{{- range $i, $opacity := .Bars}}
+<rect x="{{$.At 72 105 $i}}" y="48" width="96" height="8" rx="4" opacity="{{$opacity}}"/>
+{{- end}}
+</g>
+<g transform="translate({{if .Locale.RTL}}973.6{{else}}68{{end}} 93) scale(.6)">{{.Mark}}</g>
+{{.Text 116 124 32 400 .Class "burnmint"}}
+{{.Text 1008 124 28 200 (print "medium end " .Class) .Position}}
+{{- end}}

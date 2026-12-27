@@ -1,0 +1,37 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#2D4E2F"/>
+{{template "header" (.Header "paper")}}
+<defs><pattern id="up" width="30" height="18" patternUnits="userSpaceOnUse" x="150" y="304"><path d="M0 18L15 0L30 18Z" fill="#F3F4F6"/></pattern><pattern id="down" width="30" height="18" patternUnits="userSpaceOnUse" x="150" y="1720"><path d="M0 0L15 18L30 0Z" fill="#F3F4F6"/></pattern></defs>
+{{.Text 72 236 92 936 "black tight paper" .T.ReceiptTitle}}
+<g transform="rotate(-2 540 1030)">
+<rect x="168" y="336" width="780" height="1400" fill="#0a0a0b" opacity=".22"/>
+<rect x="150" y="304" width="780" height="18" fill="url(#up)"/><rect x="150" y="321" width="780" height="1400" fill="#F3F4F6"/><rect x="150" y="1720" width="780" height="18" fill="url(#down)"/>
+{{.Text 540 416 58 500 "mono middle ink" "BURNMINT"}}
+{{.Text 540 464 28 420 "mono regular middle ink" .T.MintName}}
+{{.Text 540 506 24 420 "mono regular middle ink" .Generated}}
+{{- range $i, $t := .Topics}}
+{{$.Text 200 ($.At 636 110 $i) 36 430 "mono ink" .Name}}
+{{$.Text 880 ($.At 636 110 $i) 36 240 "mono end ink" .Cost}}
+{{$.Text 200 ($.At 674 110 $i) 24 660 "mono regular soft" .Breakdown}}
+{{- end}}
+<rect x="180" y="1137" width="720" height="62" fill="#4ADE80"/>
+{{.Text 200 1112 32 420 "mono regular ink" .T.WithoutCache}}
+{{.Text 880 1112 32 250 "mono regular end ink" .Uncached}}
+{{.Text 200 1180 32 420 "mono ink" .RebateLabel}}
+{{.Text 880 1180 32 250 "mono end ink" .Rebate}}
+{{.Text 540 1314 34 680 "mono middle ink" .T.AmountDue}}
+{{.Text 540 1432 104 680 "mono middle ink" .Cost}}
+{{.Text 540 1662 26 680 "mono regular middle ink" .T.ReceiptThanks}}
+<path d="M200 556H880M200 1044H880M200 1240H880" stroke="#0a0a0b" stroke-width="3" stroke-dasharray="12 10"/>
+<path d="M250 1540H830" stroke="#0a0a0b" stroke-width="110" stroke-dasharray="6 5 3 4 12 5 3 3 8 6 3 4 5 4 14 6 3 5"/>
+{{- if .Discount}}
+<g transform="rotate({{if .Locale.RTL}}-14{{else}}14{{end}} {{.X 814}} 432)">
+<g fill="none" stroke="#2D4E2F"><circle cx="{{.X 814}}" cy="432" r="88" stroke-width="8"/><circle cx="{{.X 814}}" cy="432" r="74" stroke-width="3" stroke-dasharray="6 6"/></g>
+{{.Text 814 440 52 128 "black middle deep" .Discount}}
+{{.Text 814 474 22 112 "black middle deep" .T.Discount}}
+</g>
+{{- end}}
+</g>
+{{.Text 540 1842 36 936 "serif middle paper" .ReceiptRemark}}
+{{.Text 540 1888 20 936 "medium middle muted" .Estimate}}
+</svg>

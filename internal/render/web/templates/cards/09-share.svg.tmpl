@@ -1,0 +1,43 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#0a0a0b"/>
+{{template "header" (.Header "paper")}}
+<rect x="60" y="174" width="960" height="1686" rx="52" fill="#4ADE80"/>
+{{.Text 108 272 48 864 "serif ink" .T.ShareKicker}}
+{{.Text 100 476 222 872 "black tight ink" .Total}}
+{{.Text 108 560 46 864 "extra deep" .T.Burned}}
+<g {{.Mirror}}>
+<rect x="108" y="600" width="864" height="570" rx="40" fill="#F3F4F6"/>
+<g transform="translate(346 885) rotate(-90)" fill="none" stroke-width="76">
+{{- range $i, $arc := .Donut}}
+<circle r="150" stroke="{{index $.TopicColors $i}}" stroke-dasharray="{{printf "%.1f" .Length}} 942.48" stroke-dashoffset="{{printf "%.1f" .Offset}}"/>
+{{- end}}
+</g>
+{{- range $i, $t := .Topics}}
+<rect x="600" y="{{$.At 684 112 $i}}" width="28" height="28" rx="6" fill="{{index $.TopicColors $i}}"/>
+{{- end}}
+</g>
+{{.Text 346 892 64 190 "black middle ink" .Top.ShareRounded}}
+{{.Text 346 934 24 180 "medium middle ink" .Top.Name}}
+{{- range $i, $t := .Topics}}
+{{$.Text 648 ($.At 713 112 $i) 40 300 "extra ink" .Name}}
+{{$.Text 648 ($.At 754 112 $i) 28 300 "medium soft" .Tokens}}
+{{- end}}
+{{.Text 108 1256 28 318 "medium ink" .T.FactCost}}
+{{.Text 450 1256 28 374 "medium ink" .ShortSaved}}
+{{.Text 848 1256 28 130 "medium ink" .TurnsTitle}}
+{{.Text 108 1332 60 318 "black tight ink" .Cost}}
+{{.Text 450 1332 60 374 "black tight ink" .Saved}}
+{{.Text 848 1332 60 130 "black tight ink" .Turns}}
+<circle cx="60" cy="1420" r="34" fill="#0a0a0b"/><circle cx="1020" cy="1420" r="34" fill="#0a0a0b"/>
+<path d="M118 1420H962" stroke="#0a0a0b" stroke-width="5" stroke-dasharray="4 20" stroke-linecap="round"/>
+{{.Text 108 1514 30 690 "medium ink" .T.PersonaLabel}}
+{{.Text 104 1610 96 700 "black tight ink" .Persona.Name}}
+{{- if .Persona.Moon}}
+<circle cx="{{.X 900}}" cy="1556" r="56" fill="#F3F4F6"/><circle cx="{{.X 926}}" cy="1536" r="50" fill="#4ADE80"/>
+{{- else if .Persona.Icon}}
+<g transform="translate({{.X 900}} 1556)"><circle r="64" fill="#0a0a0b"/><g transform="translate(-40 -40) scale(1.25)">{{.Persona.Icon}}</g></g>
+{{- end}}
+<path d="M108 1700H972" stroke="#0a0a0b" stroke-width="80" stroke-dasharray="6 5 3 4 12 5 3 3 8 6 3 4 5 4 14 6 3 5"/>
+{{.Text 108 1816 34 480 "ink" .T.ShareAsk}}
+{{.Text 972 1816 34 340 "end ink" (.Locale.Isolate "#BurnMint")}}
+</svg>

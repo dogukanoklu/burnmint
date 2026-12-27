@@ -1,0 +1,67 @@
+{{- define "sessions"}}
+{{- $text := .Text}}
+<section><div class="rail">
+  <div class="heading">
+    <h2 class="eyebrow">{{.Heading .Text.Sessions}}</h2>
+    <input class="filter" id="filter" type="search" placeholder="{{.Text.Filter}}" aria-label="{{.Text.Filter}}">
+  </div>
+  <div class="panel scroll">
+  <table id="sessions">
+    <thead>
+      <tr>
+        <th></th>
+        <th aria-sort="descending"><button type="button">{{.Text.Date}}</button></th>
+        <th><button type="button">{{.Text.Session.One}}</button></th>
+        <th><button type="button">{{.Text.Project}}</button></th>
+        <th class="num"><button type="button">{{.Text.Turn.Other}}</button></th>
+        <th class="num"><button type="button">{{.Text.PeakContext}}</button></th>
+        <th class="num"><button type="button">{{.Text.CacheHit}}</button></th>
+        <th class="num"><button type="button">{{.Text.CacheMisses}}</button></th>
+        <th class="num"><button type="button">{{.Text.Tokens}}</button></th>
+        <th class="num"><button type="button">{{.Text.Cost}}</button></th>
+      </tr>
+    </thead>
+    {{- range $i, $s := .Sessions}}
+    <tbody data-search="{{.Project}} {{.ID}}">
+      <tr>
+        <td><button class="toggle" type="button" aria-expanded="false" aria-controls="detail-{{$i}}" aria-label="{{$text.Details}}: {{.ShortID}}"></button></td>
+        <td class="mono" data-sort="{{.SortDate}}">{{.Date}}</td>
+        <td class="mono" title="{{.ID}}"><bdi>{{.ShortID}}</bdi></td>
+        <td class="project" title="{{.Project}}"><bdi>{{.Project}}</bdi></td>
+        <td class="num" data-sort="{{.SortTurns}}">{{.Turns}}</td>
+        <td class="num" data-sort="{{.SortPeak}}">{{.Peak}}</td>
+        <td class="num" data-sort="{{.SortHitRate}}">{{.HitRate}}</td>
+        <td class="num" data-sort="{{.SortMisses}}">{{.Misses}}</td>
+        <td class="num" data-sort="{{.SortTokens}}">{{.Tokens}}</td>
+        <td class="num amber" data-sort="{{.SortCost}}">{{.Cost}}</td>
+      </tr>
+      <tr class="detail" id="detail-{{$i}}" hidden>
+        <td colspan="10">
+          <h3>{{$text.CostliestTurns}}</h3>
+          {{- template "turns-head" $text}}
+          {{- range .CostliestTurns}}{{template "turn" .}}{{end}}
+          </tbody></table>
+          <h3>{{$text.CacheMisses}}{{if .MissedTurns}}<span class="miss" aria-hidden="true"></span>{{end}}</h3>
+          {{- if .MissedTurns}}
+          {{- template "turns-head" $text}}
+          {{- range .MissedTurns}}{{template "turn" .}}{{end}}
+          </tbody></table>
+          {{- else}}
+          <p>{{$text.NoCacheMisses}}</p>
+          {{- end}}
+        </td>
+      </tr>
+    </tbody>
+    {{- end}}
+  </table>
+  </div>
+</div></section>
+{{- end}}
+
+{{- define "turns-head"}}
+          <table class="turns"><thead><tr><th>{{.Turn.One}}</th><th>{{.Date}}</th><th>{{.Model}}</th><th class="num">{{.Context}}</th><th class="num">{{.Output}}</th><th class="num">{{.CacheWrite}}</th><th class="num">{{.CacheRead}}</th><th class="num">{{.Cost}}</th></tr></thead><tbody>
+{{- end}}
+
+{{- define "turn"}}
+          <tr><td class="mono">{{.Number}}{{if .CacheMiss}}<span class="miss" role="img" title="{{.CacheMiss}}" aria-label="{{.CacheMiss}}"></span>{{end}}</td><td class="mono">{{.Time}}</td><td class="mono"><bdi>{{.Model}}</bdi></td><td class="num">{{.Context}}</td><td class="num">{{.Output}}</td><td class="num">{{.CacheWrite}}</td><td class="num">{{.CacheRead}}</td><td class="num amber">{{.Cost}}</td></tr>
+{{- end}}

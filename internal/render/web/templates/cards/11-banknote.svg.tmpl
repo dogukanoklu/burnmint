@@ -1,0 +1,75 @@
+{{template "open" .}}
+<style>
+{{template "clock" .}}
+.ink { fill: {{.Colors.Ink}}; }
+.paper { fill: {{.Colors.Light}}; }
+.muted { fill: {{.Colors.Muted}}; }
+.accent { fill: {{.Colors.Accent}}; }
+.label { fill: {{.Colors.Label}}; }
+.strip { fill: {{.Colors.StripText}}; }
+.spin { animation: spin 72s linear infinite; }
+.back { animation: spin 72s linear infinite reverse; }
+.lid { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 0; animation: blink 4s infinite; }
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1s ease-in-out infinite alternate; }
+.holo { animation: shift 4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 88%, 100% { transform: scaleY(0); } 93%, 95% { transform: scaleY(1); } }
+@keyframes flicker { to { transform: scale(.93, 1.08) skewX(3deg); } }
+@keyframes shift { to { transform: translateY(400px); } }
+</style>
+<defs>
+<pattern id="paper" width="80" height="14" patternUnits="userSpaceOnUse"><path d="M0 7Q20 0 40 7T80 7" fill="none" stroke="{{.Colors.Ink}}" opacity=".09"/></pattern>
+<pattern id="lines" width="10" height="9" patternUnits="userSpaceOnUse"><path d="M0 4H10" stroke="{{.Colors.Accent}}" stroke-width="2" opacity=".55"/></pattern>
+<linearGradient id="foil" x1="0" y1="0" x2="0" y2="400" gradientUnits="userSpaceOnUse" spreadMethod="repeat"><stop offset="0" stop-color="{{.Colors.Accent}}"/><stop offset=".33" stop-color="{{index .Colors.Foil 0}}"/><stop offset=".66" stop-color="{{index .Colors.Foil 1}}"/><stop offset="1" stop-color="{{.Colors.Accent}}"/></linearGradient>
+<clipPath id="oval"><ellipse rx="274" ry="354"/></clipPath>
+<clipPath id="strip"><rect x="1070" y="72" width="44" height="856"/></clipPath>
+<path id="flame" d="M10-180C30-100 130-60 130 50 130 130 70 180 0 180-75 180-130 128-130 55-130 0-100-35-70-60-68-20-50 0-25 5-50-70-25-140 10-180Z"/>
+</defs>
+<rect width="2000" height="1000" fill="{{.Colors.Base}}"/><rect width="2000" height="1000" fill="url(#paper)"/>
+<rect x="34" y="34" width="1932" height="932" fill="none" stroke="{{.Colors.Ink}}" stroke-width="10"/>
+<rect x="64" y="64" width="1872" height="872" fill="none" stroke="{{.Colors.Accent}}" stroke-width="3"/>
+<path d="M52 52H1948V948H52Z" fill="none" stroke="{{.Colors.Ink}}" stroke-width="7" stroke-dasharray="2 9"/>
+<g {{.Mirror}}>
+<g transform="translate(1450 500)" fill="none" stroke="{{.Colors.Accent}}" stroke-width="1.4" opacity=".75"><g class="spin">
+{{- range .Angles 9}}<ellipse rx="428" ry="142" transform="rotate({{.}})"/>{{end}}</g></g>
+<g transform="translate(560 400)" fill="none" stroke="{{.Colors.Second}}" stroke-width="1.3" opacity=".6"><g class="back">
+{{- range .Angles 10}}<ellipse rx="380" ry="110" transform="rotate({{.}})"/>{{end}}</g></g>
+<g clip-path="url(#strip)"><rect class="holo" x="1070" y="-400" width="44" height="1340" fill="url(#foil)"/></g>
+<g fill="none" stroke="{{.Colors.Ink}}" stroke-width="3.5" stroke-linecap="round"><path d="M135 850c20-55 42-60 34-12s30 10 46-18-4 48 26 30 20-36 40-20 6 30 40 10 40-10 90-26"/><path d="M520 846c10-40 50-58 48-24s-46 44-30 6 42-6 46 12 26-36 34-12 18 16 30 0 14 26 40 6 40-4 70-8"/></g>
+<path d="M130 866H430M515 866H815" stroke="{{.Colors.Ink}}" stroke-width="2"/>
+</g>
+<text transform="translate({{if .Locale.RTL}}916{{else}}1100{{end}} 908) rotate(-90)" font-size="22" direction="ltr" textLength="816" class="strip">{{.Note.Strip}}</text>
+{{.Text 112 200 104 700 "black ink" "BURNMINT"}}
+{{.Text 118 254 34 800 "wide label" .T.MintName}}
+{{.Stretch 114 580 310 880 "black accent" .Note.Number}}
+<g stroke="{{.Colors.Light}}" stroke-width="5" paint-order="stroke">{{.Stretch 102 568 310 880 "black ink" .Note.Number}}</g>
+{{.Text 118 690 66 700 "black ink" .Note.Unit}}
+{{.Text 118 752 36 690 "serif ink" .Note.Remark}}
+{{.Text 130 900 22 360 "medium ink" .Note.Signature}}
+{{.Text 515 900 22 300 "medium ink" .T.NoteCache}}
+<g transform="translate({{.X 940}} 776)"><circle r="104" fill="{{.Colors.Seal}}"/><circle r="92" fill="none" stroke="{{.Colors.SealMark}}" stroke-width="3" stroke-dasharray="3 7"/><g transform="scale(.36)"><use class="flame" href="#flame" fill="{{.Colors.SealMark}}"/></g></g>
+<g transform="translate({{.X 1450}} 500)">
+<ellipse rx="306" ry="386" fill="{{.Colors.Ink}}"/><ellipse rx="274" ry="354" fill="{{.Colors.Light}}"/>
+<g clip-path="url(#oval)"><rect x="-280" y="-360" width="560" height="720" fill="url(#lines)"/>
+<path d="M-200-150C-232-240-215-285-205-312-150-262-105-250-60-246Q0-264 60-246C105-250 150-262 205-312 215-285 232-240 200-150 252-10 240 180 150 270Q0 345-150 270C-240 180-252-10-200-150Z" fill="{{.Colors.Ink}}"/>
+<g fill="none" stroke="{{.Colors.Light}}" stroke-width="5" stroke-linecap="round"><path d="M-112 40q28 30 56 0q28 30 56 0q28 30 56 0q28 30 56 0"/><path d="M-84 86q28 30 56 0q28 30 56 0q28 30 56 0"/><path d="M-112 132q28 30 56 0q28 30 56 0q28 30 56 0q28 30 56 0"/><path d="M-84 178q28 30 56 0q28 30 56 0q28 30 56 0"/><path d="M-56 224q28 30 56 0q28 30 56 0"/></g>
+<g fill="{{.Colors.Accent}}"><path d="M-204-40C-262 70-238 200-140 268-166 180-168 80-130 6Z"/><path d="M204-40C262 70 238 200 140 268 166 180 168 80 130 6Z"/></g>
+<g fill="none" stroke="{{.Colors.Ink}}" stroke-width="5"><path d="M-220 40Q-190 80-155 70M-226 100Q-196 140-158 130M-210 165Q-185 200-158 192M220 40Q190 80 155 70M226 100Q196 140 158 130M210 165Q185 200 158 192"/></g>
+<g fill="{{.Colors.Light}}"><circle cx="-92" cy="-112" r="100"/><circle cx="92" cy="-112" r="100"/></g>
+<g fill="none" stroke="{{.Colors.Ink}}" stroke-width="12" stroke-dasharray="3 9"><circle cx="-92" cy="-112" r="86"/><circle cx="92" cy="-112" r="86"/></g>
+<g fill="{{.Colors.Detail}}"><circle cx="-92" cy="-112" r="68"/><circle cx="92" cy="-112" r="68"/></g>
+<g fill="{{.Colors.Ink}}"><circle cx="-92" cy="-112" r="48"/><circle cx="92" cy="-112" r="48"/></g>
+<g fill="{{.Colors.Light}}"><use href="#flame" transform="translate(-77 -126) scale(.085)"/><use href="#flame" transform="translate(107 -126) scale(.085)"/></g>
+<g fill="{{.Colors.Accent}}"><rect class="lid" x="-164" y="-184" width="144" height="144" rx="72"/><rect class="lid" x="20" y="-184" width="144" height="144" rx="72"/></g>
+<path d="M-30-60Q0-80 30-60L0 14Z" fill="{{.Colors.Detail}}" stroke="{{.Colors.Ink}}" stroke-width="5"/>
+<path d="M-290 290C-180 268-100 300-66 296S40 296 70 296 200 272 290 288" fill="none" stroke="{{.Colors.Ink}}" stroke-width="11"/>
+<g fill="{{.Colors.Light}}" stroke="{{.Colors.Ink}}" stroke-width="8"><circle cx="-232" cy="280" r="17"/><circle cx="-142" cy="284" r="13"/><circle cx="152" cy="283" r="13"/><circle cx="236" cy="280" r="17"/></g>
+<path d="M-92 282v32M-66 280v38M-40 282v32M40 282v32M66 280v38M92 282v32" stroke="{{.Colors.Detail}}" stroke-width="17" stroke-linecap="round"/>
+</g>
+<path id="edge" fill="none" d="M-290 0A290 370 0 1 1 290 0A290 370 0 1 1-290 0"/>
+<text font-size="19" direction="ltr" class="paper"><textPath href="#edge" textLength="2070" lengthAdjust="spacing">{{.Note.Ring}}</textPath></text>
+</g>
+{{.Text 1900 160 68 240 "black end ink" .Total}}
+{{.Text 1900 900 68 240 "black end ink" .Total}}
+<text transform="translate({{.X 1876}} 500) rotate({{if .Locale.RTL}}-90{{else}}90{{end}})" direction="ltr" font-size="34" class="mono middle label">{{.Note.Serial}}</text>
+</svg>

@@ -1,0 +1,49 @@
+{{template "open" .}}
+<style>
+{{template "clock" .}}
+.ink { fill: {{.Colors.Ink}}; }
+.paper { fill: {{.Colors.Light}}; }
+.muted { fill: {{.Colors.Muted}}; }
+.accent { fill: {{.Colors.Accent}}; }
+.label { fill: {{.Colors.Label}}; }
+.strip { fill: {{.Colors.StripText}}; }
+.spin { animation: spin 72s linear infinite; }
+.star { animation: fade 2s ease-in-out infinite alternate; }
+.wave { animation: sway 2s ease-in-out infinite alternate; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fade { to { opacity: .15; } }
+@keyframes sway { to { transform: translateX(48px); } }
+</style>
+<defs>
+<pattern id="paper" width="80" height="14" patternUnits="userSpaceOnUse"><path d="M0 7Q20 0 40 7T80 7" fill="none" stroke="{{.Colors.Light}}" opacity=".08"/></pattern>
+<pattern id="windows" x="18" width="44" height="52" patternUnits="userSpaceOnUse"><rect x="12" y="18" width="20" height="26" rx="3" fill="{{.Colors.Ink}}" opacity=".85"/></pattern>
+<clipPath id="frame"><rect x="66" y="66" width="1868" height="868"/></clipPath>
+</defs>
+<rect width="2000" height="1000" fill="{{.Colors.Ink}}"/><rect width="2000" height="1000" fill="url(#paper)"/>
+<rect x="34" y="34" width="1932" height="932" fill="none" stroke="{{.Colors.Accent}}" stroke-width="10"/>
+<rect x="64" y="64" width="1872" height="872" fill="none" stroke="{{.Colors.Light}}" stroke-width="2"/>
+<path d="M52 52H1948V948H52Z" fill="none" stroke="{{.Colors.Accent}}" stroke-width="7" stroke-dasharray="2 9"/>
+<g {{.Mirror}}>
+<g clip-path="url(#frame)"><g class="wave" fill="none" stroke="{{.Colors.Second}}" stroke-width="2" opacity=".35">
+{{- range $i, $_ := .Angles 36}}
+<path d="M-160 {{$.At 360 16 $i}}q80-40 160 0t160 0 160 0 160 0 160 0 160 0 160 0 160 0 160 0 160 0 160 0 160 0 160 0 160 0"/>
+{{- end}}
+</g></g>
+<g transform="translate(1670 340)"><g fill="none" stroke="{{.Colors.Accent}}" stroke-width="1.2" opacity=".55"><g class="spin">
+{{- range .Angles 10}}<ellipse rx="250" ry="82" transform="rotate({{.}})"/>{{end}}</g></g><circle r="112" fill="{{.Colors.Light}}"/><circle cx="46" cy="-32" r="98" fill="{{.Colors.Ink}}"/></g>
+<g fill="{{.Colors.Light}}"><circle class="star" cx="1250" cy="120" r="4"/><circle class="star" cx="830" cy="300" r="3" style="--delay:-1s"/><circle class="star" cx="1390" cy="230" r="5" style="--delay:-.5s"/><circle class="star" cx="1180" cy="270" r="3"/><circle class="star" cx="1340" cy="160" r="4" style="--delay:-1.7s"/><circle class="star" cx="1440" cy="530" r="3" style="--delay:-.8s"/><circle class="star" cx="1880" cy="160" r="4"/><circle class="star" cx="1120" cy="500" r="4" style="--delay:-1.2s"/></g>
+{{- range $i, $b := .Note.Buildings}}
+<g transform="translate({{.X}} {{printf "%.1f" .Top}})"><rect width="300" height="{{printf "%.1f" .Height}}" fill="{{.Color}}"/>{{if .Windows}}<rect x="18" width="264" height="{{.Windows}}" fill="url(#windows)"/>{{end}}</g>
+{{- end}}
+<path d="{{.Note.Skyline}}" fill="none" stroke="{{.Colors.Light}}" stroke-width="3" stroke-dasharray="10 9"/>
+<g fill="{{.Colors.Ink}}" stroke="{{.Colors.Light}}" stroke-width="5">{{range .Note.Buildings}}<circle cx="{{.Center}}" cy="{{printf "%.1f" .Top}}" r="14"/>{{end}}</g>
+<path d="M66 822H1934" stroke="{{.Colors.Light}}" stroke-width="5"/>
+</g>
+{{.Text 112 170 70 1080 "black paper" .Note.City}}
+{{.Text 114 226 34 1100 "serif accent" .T.CityNote}}
+{{- range $i, $b := .Note.Buildings}}{{with index $.Topics $i}}
+{{$.Text $b.Center $b.LabelY 42 380 "black middle paper" .Tokens}}
+{{$.Text $b.Center 878 34 380 "middle paper" .Name}}
+{{- end}}{{end}}
+{{.Text 1890 918 22 1100 "medium end muted" .T.NoteLegal}}
+</svg>
