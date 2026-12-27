@@ -12,7 +12,10 @@ import (
 func days(costs ...float64) analytics.Summary {
 	var sum analytics.Summary
 	for _, c := range costs {
-		sum.Days = append(sum.Days, analytics.DayStats{Cost: pricing.Estimate{Cost: c}})
+		sum.Days = append(sum.Days, analytics.DayStats{
+			Usage: model.Usage{OutputTokens: 1},
+			Cost:  pricing.Estimate{Cost: c},
+		})
 		sum.Cost.Cost += c
 	}
 	return sum
@@ -42,7 +45,10 @@ func TestAssign(t *testing.T) {
 	everything := cache(95, 5)
 	everything.Over200k, everything.Turns = 1, 1
 	everything.TurnsByHour[2] = 1
-	everything.Days, everything.Cost = days(1).Days, days(1).Cost
+	everything.Days, everything.Cost = days(2, 1).Days, days(2, 1).Cost
+
+	idleDay := days(1)
+	idleDay.Days = append(idleDay.Days, analytics.DayStats{Turns: 1})
 
 	tests := []struct {
 		name  string
@@ -61,6 +67,8 @@ func TestAssign(t *testing.T) {
 		{name: "tool at threshold", tools: tools(35, 100), want: []Badge{ToolMaestro}},
 		{name: "tool below threshold", tools: tools(34, 100)},
 		{name: "day above threshold", sum: days(41, 30, 29), want: []Badge{SprintBurner}},
+		{name: "single day", sum: days(5)},
+		{name: "second day without tokens", sum: idleDay},
 		{name: "day at threshold", sum: days(40, 30, 30)},
 		{
 			name: "priority order", sum: everything, tools: tools(1, 1),

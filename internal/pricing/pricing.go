@@ -31,8 +31,12 @@ func (r Rates) cost(u model.Usage) float64 {
 		float64(u.CacheReadTokens)*r.CacheRead) / tokensPerUnit
 }
 
+// cacheSaved returns the cost of u without a cache minus its actual cost. Cache
+// writes cost more than plain input, so the result is negative if too little of
+// the cache is read back.
 func (r Rates) cacheSaved(u model.Usage) float64 {
-	return float64(u.CacheReadTokens) * max(0, r.Input-r.CacheRead) / tokensPerUnit
+	uncached := Rates{Input: r.Input, Output: r.Output, CacheWrite5m: r.Input, CacheWrite1h: r.Input, CacheRead: r.Input}
+	return uncached.cost(u) - r.cost(u)
 }
 
 // Tier holds the rates of turns whose context exceeds a threshold.
@@ -97,8 +101,10 @@ func (t *Table) Lookup(name string) (Price, bool) {
 
 // Estimate is the API-equivalent cost of some usage, in USD.
 type Estimate struct {
-	Cost       float64
-	CacheSaved float64 // cost avoided by reading cached input tokens
+	Cost float64
+	// CacheSaved is the net cost avoided by caching: the discount on cache reads
+	// less the surcharge on cache writes. It can be negative.
+	CacheSaved float64
 	// Unpriced lists the models excluded from Cost, in sorted order. If it is
 	// not empty, Cost is only partial and must not be shown as exact.
 	Unpriced []string

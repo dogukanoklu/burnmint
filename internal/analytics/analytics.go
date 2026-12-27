@@ -171,10 +171,11 @@ func Models(turns []model.Turn, prices *pricing.Table) []ModelStats {
 
 // DayStats holds the usage of one calendar day.
 type DayStats struct {
-	Date  string // YYYY-MM-DD
-	Turns int
-	Usage model.Usage
-	Cost  pricing.Estimate
+	Date   string // YYYY-MM-DD
+	Turns  int
+	Usage  model.Usage
+	Cost   pricing.Estimate
+	Models []ModelStats // largest token count first
 }
 
 // Summary holds the combined metrics of a period.
@@ -207,7 +208,7 @@ func Summarize(sessions []SessionStats, prices *pricing.Table, loc *time.Locatio
 	}
 	for _, date := range slices.Sorted(maps.Keys(days)) {
 		turns := days[date]
-		d := DayStats{Date: date, Turns: len(turns), Cost: prices.Estimate(turns)}
+		d := DayStats{Date: date, Turns: len(turns), Cost: prices.Estimate(turns), Models: Models(turns, prices)}
 		for _, t := range turns {
 			d.Usage = d.Usage.Add(t.Usage)
 		}

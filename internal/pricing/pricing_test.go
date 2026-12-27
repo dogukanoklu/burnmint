@@ -58,7 +58,7 @@ func TestEstimate(t *testing.T) {
 				CacheWriteTokens: 3 * million, CacheWrite1hTokens: million,
 			}}},
 			cost:  4 + 20 + 0.20 + 2*5 + 8,
-			saved: 3.80,
+			saved: 3.80 - 2*1 - 4, // read discount less the surcharge on writes
 		},
 		{
 			name: "context at threshold keeps base rates",
@@ -66,7 +66,7 @@ func TestEstimate(t *testing.T) {
 				InputTokens: 40_000, CacheWriteTokens: 20_000, CacheReadTokens: 40_000, OutputTokens: 1000,
 			}}},
 			cost:  0.004 + 0.0025 + 0.0004 + 0.0005,
-			saved: 0.0036,
+			saved: 0.0036 - 0.0005,
 		},
 		{
 			name: "cached context crosses threshold",

@@ -26,6 +26,15 @@ var rules = []struct {
 	{SprintBurner, isSprintBurner},
 }
 
+// All returns every badge in priority order.
+func All() []Badge {
+	all := make([]Badge, len(rules))
+	for i, r := range rules {
+		all[i] = r.badge
+	}
+	return all
+}
+
 // Assign returns all badges earned in a period in priority order. The first is
 // the primary badge; the result is empty if no rule matches.
 func Assign(sum analytics.Summary, tools analytics.ToolStats) []Badge {
@@ -69,12 +78,15 @@ func isToolMaestro(_ analytics.Summary, tools analytics.ToolStats) bool {
 	return len(tools.Tools) > 0 && tools.Tools[0].Calls*100 >= tools.Calls*35
 }
 
-// isSprintBurner requires more than 40% of the spend to fall on one day.
+// isSprintBurner requires more than 40% of the spend to fall on one of at least
+// two active days.
 func isSprintBurner(sum analytics.Summary, _ analytics.ToolStats) bool {
+	active, highest := 0, 0.0
 	for _, d := range sum.Days {
-		if d.Cost.Cost > sum.Cost.Cost*0.4 {
-			return true
+		if d.Usage.Total() > 0 {
+			active++
 		}
+		highest = max(highest, d.Cost.Cost)
 	}
-	return false
+	return active >= 2 && highest > sum.Cost.Cost*0.4
 }

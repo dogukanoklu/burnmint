@@ -50,9 +50,8 @@ type TopTurns struct {
 	ByCacheWrite []TurnStats
 }
 
-// RankTurns returns up to n turns with the highest cost and up to n with the
-// largest cache writes. Turns that rank with zero are omitted.
-func RankTurns(turns []model.Turn, prices *pricing.Table, n int) TopTurns {
+// AnalyzeTurns derives the metrics of each turn of a session.
+func AnalyzeTurns(turns []model.Turn, prices *pricing.Table) []TurnStats {
 	stats := make([]TurnStats, len(turns))
 	misses := CacheMisses(turns)
 	for i, t := range turns {
@@ -63,6 +62,13 @@ func RankTurns(turns []model.Turn, prices *pricing.Table, n int) TopTurns {
 			CacheMiss: misses[i],
 		}
 	}
+	return stats
+}
+
+// RankTurns returns up to n turns with the highest cost and up to n with the
+// largest cache writes. Turns that rank with zero are omitted.
+func RankTurns(turns []model.Turn, prices *pricing.Table, n int) TopTurns {
+	stats := AnalyzeTurns(turns, prices)
 	return TopTurns{
 		ByCost:       top(stats, n, func(t TurnStats) float64 { return t.Cost.Cost }),
 		ByCacheWrite: top(stats, n, func(t TurnStats) float64 { return float64(t.Usage.CacheWriteTokens) }),
