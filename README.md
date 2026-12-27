@@ -9,11 +9,37 @@ efficiency in the terminal, as shareable cards, or as an HTML report.
 - Usage by session, project, model, tool, and day
 - Live view with per-turn deltas and cost or context alerts
 - Cache misses and the most expensive turns of each session
-- Shareable set of cards as images and a self-contained HTML report
+- Shareable set of cards as images
+- Interactive HTML report in a single file, with filters by tool, period,
+  project, and model
+- Cards and report in English, Turkish, and Kurdish (Kurmanji and Sorani)
 - JSON and CSV output
 - Single binary with no dependencies and no telemetry
 
-It supports Claude Code logs (`~/.claude/projects`).
+It supports these tools:
+
+| Tool | `--provider` | Logs |
+|---|---|---|
+| Claude Code | `claude` | `~/.claude/projects` |
+| Google Antigravity (app, IDE, and CLI) | `antigravity` | `~/.gemini/antigravity*/conversations/*.db` |
+
+All commands read the logs of both tools, as far as they exist.
+
+Older Antigravity versions stored encrypted `.pb` files, which are not included.
+The format is described in [FORMAT.md](internal/provider/antigravity/FORMAT.md).
+
+## Languages
+
+The cards and the report are available in four languages:
+
+| Language | `--lang` |
+|---|---|
+| English (default) | `en` |
+| Turkish (Türkçe) | `tr` |
+| Kurdish, Kurmanji (Kurmancî) | `kmr` |
+| Kurdish, Sorani (سۆرانی) | `ckb` |
+
+Sorani is laid out from right to left. Terminal output is in English.
 
 ## Install
 
@@ -37,7 +63,13 @@ burnmint window --hours 5           # rolling window
 burnmint week --model opus          # daily usage; also: today, all
 burnmint sessions --since 7d        # also: a date, today, yesterday
 burnmint projects -f csv            # table, json, or csv
+burnmint week --provider claude     # logs of one tool only
+burnmint all --logs claude=DIR      # logs in another folder
 ```
+
+`--logs NAME=DIR` replaces the default folder of one tool and can be repeated.
+`DIR` takes the place of `~/.claude/projects` for `claude`, and of `~/.gemini`
+for `antigravity`. Use it for backups or logs copied from another computer.
 
 Run `burnmint help` for all commands and `burnmint help COMMAND` for the flags of
 one.
@@ -54,7 +86,9 @@ burnmint watch --alert-cost 50 --alert-ctx 200000
 ```
 
 `cw` and `cr` are cache writes and reads. `[cache miss]` marks a turn that had
-to rewrite context that was cached before, usually after a long pause.
+to send context again that was cached before, usually after a long pause. It
+read back less than half of the previous context and sent at least 20,000 tokens
+anew, as cache writes or as plain input. Antigravity records only the latter.
 
 ### Cards and report
 
@@ -66,17 +100,28 @@ burnmint wrapped -f png,html --open # with a gallery page to browse the cards
 burnmint wrapped --lang tr -o cards
 burnmint wrapped --theme burnmint   # banknotes in mint instead of their original colors
 burnmint report --open              # burnmint-report.html, opened in the browser
+burnmint report --lang kmr          # en, tr, kmr, or ckb
 ```
 
-The report opens the same cards from its Wrapped button. The banknotes are also
-animated as SVG. PNG, JPEG, and GIF need an installed Chrome, Edge, Chromium, or Brave. Without one,
-`wrapped` writes SVG files unless you ask for a format.
+The report is one HTML file that works offline. It shows usage over time, by
+project, model, tool, and hour, cache efficiency, context sizes, the costliest
+turns, and the details of each session. Click a project, a model, a day, or one
+of the compared sources to filter the page. The address keeps the filters, so
+you can bookmark a view. Badges follow only the source, and the cards always
+cover the whole report.
 
-Both are available in English (`en`), Turkish (`tr`), Kurmanji (`kmr`), and
-Sorani (`ckb`). The cards show project folder names, but no
-paths; the report includes paths, with your home directory shown as `~`.
-JSON and CSV output keeps full paths, including your home directory, so check
-them before you share them.
+The report opens the same cards from its Wrapped button. The banknotes are also
+animated as SVG. PNG, JPEG, and GIF need an installed Chrome, Edge, Chromium, or
+Brave. Without one, `wrapped` writes SVG files unless you ask for a format.
+
+### Before you share
+
+- **Cards** show project folder names, but no paths.
+- **The report** contains project paths. Your home directory appears as `~`, but
+  other paths stay as they are, such as home directories in WSL, on a remote
+  machine, or in logs from another computer.
+- **JSON and CSV** output contains full paths, including your home directory and
+  thus usually your user name.
 
 ## Costs
 
@@ -84,10 +129,15 @@ A model that is not in the price table, but has `fable`, `opus`, `sonnet`, or
 `haiku` in its name, is priced like the latest known model of that family. Treat
 such costs as guesses, or set the price with `--prices`.
 
+Gemini models have built-in prices too, except for those without a published
+price, such as Gemini 3.5 Flash. Announced price changes apply from their date
+on: Gemini 3.6 and 3.8 Flash cost twice as much from January 1, 2027.
+
 Costs are estimates based on standard API prices, not your actual bill. They
 exclude fast mode, batch discounts, regional pricing, and web search fees. `~`
-marks a total that leaves out models without a known price. Cache savings are net
-of the higher price of cache writes, so they can be negative.
+marks a total that leaves out models without a known price, and `n/a` usage
+without any known price. In JSON and CSV, `cost_is_partial` marks both. Cache
+savings are net of the higher price of cache writes, so they can be negative.
 
 To change or add prices, pass a JSON file in the format of
 [configs/pricing.example.json](configs/pricing.example.json):
@@ -99,9 +149,24 @@ burnmint --prices prices.json
 ## Development
 
 ```bash
+gofmt -l .
 go vet ./...
 go test ./...
+go test -short ./...                               # without the tests that start a browser
+go test -run '^$' -fuzz FuzzScan ./internal/sqlite # damaged databases, until stopped
 ```
+
+The tests of images and of the report's script need an installed Chrome, Edge,
+Chromium, or Brave, and are skipped without one.
+
+All logs in `testdata` are invented. To see a report of them, without your own:
+
+```bash
+burnmint report --open --logs claude=testdata/claude/projects --logs antigravity=testdata/antigravity
+```
+
+Leave out one of the `--logs` flags to mix the mock data of the other tool with
+your own logs.
 
 Each supported tool is an adapter in `internal/provider/` that converts its logs
 to a common model. See [AGENTS.md](AGENTS.md) for the architecture and

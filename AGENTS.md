@@ -29,9 +29,12 @@ burnmint/
 │   ├── model/                    # Normalized structs (Session, Turn, Usage, ToolCall)
 │   ├── provider/                 # Provider interface + registry
 │   │   ├── claude/               # ~/.claude/projects/**/*.jsonl adapter
+│   │   ├── antigravity/          # ~/.gemini/antigravity*/conversations/*.db adapter, see FORMAT.md
 │   │   ├── codex/                # Future adapter
 │   │   ├── gemini/               # Future adapter
 │   │   └── cursor/               # Future adapter
+│   ├── sqlite/                   # Minimal read-only SQLite reader (tables and WAL)
+│   │   └── sqlitetest/           # Writes small databases for tests
 │   ├── pricing/                  # Embedded default rates + --prices JSON override
 │   ├── analytics/                # Aggregations, cache hit/savings, rolling windows, bloat
 │   ├── persona/                  # Deterministic Wrapped badges/archetypes
@@ -44,7 +47,7 @@ burnmint/
 ├── assets/brand/                 # Embedded logo and badge SVGs
 ├── configs/
 │   └── pricing.example.json
-├── testdata/                     # Anonymized .jsonl fixtures for unit tests
+├── testdata/                     # Anonymized or mock logs for unit tests
 └── AGENTS.md
 ```
 
@@ -70,6 +73,8 @@ type ParseOptions struct {
 
 type Provider interface {
     Name() string
+    Title() string           // for display
+    At(root string) Provider // reads logs under root, for --logs
     DiscoverFiles(projectOnly bool) ([]string, error)
     ParseFile(path string, opts ParseOptions) (model.Session, error)
 }
@@ -90,6 +95,19 @@ Applies to the `wrapped` cards and the HTML `report`:
 - **Aesthetic:** Clean, dense, engineering-focused layout. Minimal decoration, sharp alignment, zero generic marketing filler.
 - **Wrapped cards:** nine story cards, one summary poster, and a two-sided animated banknote, specified in `DESIGN.md` §4.
 
+### Languages
+User-visible text of the report and cards exists in `en`, `tr`, `kmr`, and `ckb`. The terminal, errors, and help are English only.
+- **All four at once:** add or change a text in `internal/render/i18n/` in every language in the same change. Never write text into templates or scripts.
+- **Test:** `go test ./internal/render/i18n/...` checks keys, placeholders, alphabets, and leftover English. Extend its exceptions only for loanwords and names.
+- **Use sources, not intuition:**
+  - `en`: Unicode CLDR; short, active UI wording.
+  - `tr`: TDK Güncel Türkçe Sözlük, TBD Bilişim Terimleri Sözlüğü. No apostrophe before the endings of common nouns ("tokenlar").
+  - `kmr`: Enstîtuya Kurdî ya Parîsê and ya Amedê, Wîkîferheng, and the Kurmanji translations of WordPress, Firefox, Debian, and KDE. CLDR calls the language `ku`.
+  - `ckb`: Kurdish Academy, KurdIT Group, ZKurd, Wîkîferheng, and the Sorani translations of WordPress and Firefox; CLDR `ckb`.
+- **Sorani letters:** `ک` U+06A9 (not `ك`), `ی` U+06CC (not `ي` or `ى`), `ە` U+06D5 for the vowel (`ه` U+0647 only for the consonant h), and `ڕ`, `ڵ`, `ێ`, `ۆ` as single code points. Digits are Latin. Wrap Latin text and signed or suffixed numbers in U+2066…U+2069, or use `Locale.Isolate`.
+- **Kurmanji letters:** the Hawar alphabet with `ç ê î ş û`, never `ı ğ ö ü`.
+- **Unsure:** if sources disagree or have no entry, keep the current text and add it to the "Unconfirmed" comment above the `kmr` or `ckb` texts. Remove an entry only after a source or a native speaker confirms it.
+
 ## 7. Wrapped Persona Rules
 Keep badge assignment deterministic in `internal/persona/`:
 - `Cache Alchemist` — overall cache hit >= 90%
@@ -103,10 +121,11 @@ Keep badge assignment deterministic in `internal/persona/`:
   - `latest`, `sessions`, `projects`, `tools`, `window`, `today`, `week`, `all`, `watch`
   - `wrapped` (writes a directory of cards), `report` (writes one file); see `-o/--out`, `--open`, `--lang`, and `--theme`
   - `help [command]`, `version`
-- Flags: `-p/--project`, `-s/--session`, `-n/--limit`, `--sort {date,cost,tokens}`, `--since {YYYY-MM-DD,7d,2w,today,yesterday}`, `--model`, `--hours`, `-i/--interval`, `--alert-cost`, `--alert-ctx`, `--prices`, `-f/--format`, `--json`, `--csv`, `--no-color`.
+- Flags: `-p/--project`, `-s/--session`, `-n/--limit`, `--sort {date,cost,tokens}`, `--since {YYYY-MM-DD,7d,2w,today,yesterday}`, `--model`, `--provider`, `--logs NAME=DIR`, `--hours`, `-i/--interval`, `--alert-cost`, `--alert-ctx`, `--prices`, `-f/--format`, `--json`, `--csv`, `--no-color`.
 - **Performance:** In `watch` mode, compare `(modTime, size)` before re-parsing files; emit only single-line `+delta` updates when counts change.
 - **Terminal hygiene:** Strip ANSI codes automatically when `NO_COLOR` is set, when `--json`/`--csv` is active, or when stdout is not a TTY.
 - **Formats:** one flag, `-f/--format`, selects the file type; do not add a flag per type. `wrapped` takes `png` (default), `jpeg`, `gif` (animated cards only), `svg`, and `html` (gallery), also several separated by commas; `report` takes `html`; other commands take `table` (default), `json`, and mostly `csv`. `--json` and `--csv` are shorthands.
 - **Flags:** declare each flag once in the `options` table in `args.go`, with the commands it applies to. Parsing, errors, and help follow from it.
+- **Report script:** `templates/report.js` aggregates in the browser, because its filters combine freely. It must match `internal/analytics` and `internal/render/i18n`; `TestReportScript` and `TestReportPage` compare them in a browser. Persona badges are always computed in Go.
 - **Image export:** `png`, `jpeg`, and `gif` run an installed Chromium-based browser headless, with a temporary profile and name resolution disabled. Do not add an SVG rasterizer dependency.
 - **Privacy:** Local-only execution. No network requests, no telemetry, no external uploads.

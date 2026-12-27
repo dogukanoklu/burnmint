@@ -1,12 +1,16 @@
 # Binaries
 /burnmint
-/burnmint.exe
+*.exe
 /dist/
 
-# Generated reports
+# Generated reports, cards, and exports. They contain project names, and JSON
+# and CSV files even full paths.
 /burnmint-wrapped*
 /wrapped-out/
-/burnmint-report.html
+/cards/
+/*.html
+/*.json
+/*.csv
 
 # Local design drafts with personal usage data
 /burnmint-wrappers/
@@ -17,6 +21,11 @@
 *.out
 go.work
 go.work.sum
+
+# Python and SQLite leave these next to the test data
+__pycache__/
+*.db-shm
+*.db-journal
 
 # Local configuration
 .env

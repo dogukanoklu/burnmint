@@ -1,1 +1,4 @@
 * text=auto eol=lf
+*.db binary
+*.db-wal binary
+*.pb binary

@@ -55,17 +55,39 @@ Evaluate in priority order (or display primary + secondary tags):
 
 ## 6. Report Components
 - **Page frame:** faint vertical rails at the content edges, full-width 1px rules between sections, and section labels in bracketed mono capitals (`[ OVERVIEW ]`).
+- **Filters:** a sticky bar with source, period, dates, project, and model. All sections follow it, except the wrapped cards. Badges follow only the source.
 - **Hero:** the exact token total, the period, and chips for cost, cache savings, hit rate, and the last 24 hours.
-- **Dashboard:** one panel of cells separated by 1px lines: top projects, activity calendar with streaks, tokens per day stacked by model, models, projects by day, hours of the day, and tools.
+- **Sources compared:** one panel per tool, only if the report covers several. A click selects the tool.
+- **Dashboard:** one panel of cells separated by 1px lines: top projects, activity calendar with streaks, daily usage (tokens, cost, or turns, stacked by model or source), models, tools, projects by day, and a grid of weekdays and hours. Projects, models, and days filter the page on click.
+- **Cache and context:** token mix, hit rate over time, turns by context size (amber from 150k, danger from 300k), and the largest contexts.
+- **Costliest turns:** the top ten, linked to their sessions.
 - **Charts:** inline SVG on one axis, always left to right, with tooltips. The daily chart also has a table view.
-- **Series colors:** mint, amber, and white for the three largest models, gray for all others. Keep the gap between segments, because mint and amber are close for some color-blind readers.
+- **Series colors:** mint, amber, and white for the three largest models of the selected source, gray for all others. They do not change with the other filters. Keep the gap between segments, because mint and amber are close for some color-blind readers.
 - **Heat levels:** five steps from `#17191b` to mint.
-- **Persona badges:** artwork from `assets/brand/badges/`, one SVG per badge.
-- **Sessions table:** sortable, with costliest turns and cache misses per session.
+- **Persona badges:** artwork from `assets/brand/badges/`, one SVG per badge. Badges that are not earned are dimmed.
+- **Sessions table:** sortable and searchable. Details show the context over time with compactions (dashed line) and cache misses (amber square), models, tools, costliest turns, and cache misses.
 
 ## 7. Output Rules
 - **Zero external runtime assets:** inline all CSS, SVG, and scripts, so every file works offline.
 - **Logo:** use the v2 mark and wordmark from `assets/brand/`.
-- **Languages:** `en` (default), `tr`, `kmr`, and `ckb` in `internal/render/i18n/`. Sorani (`ckb`) is written right to left, so mirror the layout, except for clocks and logos.
+- **Languages:** `en` (default), `tr`, `kmr`, and `ckb` in `internal/render/i18n/`. See §8 for layout.
 - **Gallery:** `wrapped -f html` writes `index.html`, a carousel in the same style with links to the image files. The report embeds the same gallery as a dialog, where cards can be saved as PNG or SVG.
 - **Privacy:** the `wrapped` cards show the folder name of a project, never its path or the name of a home folder. The report shows the home directory as `~`.
+
+## 8. Languages and Direction
+**Right to left (`ckb`)**
+- **Mirrored:** page layout, filter bar, tables, ranking bars, arrows, and the cards, including their progress bars, timeline, and both sides of the banknote. In CSS use logical properties (`margin-inline`, `text-align: start`); on cards place text with `.Text` and shapes in a group with `.Mirror`.
+- **Not mirrored:** chart axes (time and values run left to right), heatmaps, clocks, and logos.
+- **Always left to right:** numbers, prices, percentages, dates, model names, IDs, and paths. Isolate them, so that `~`, `$`, `%`, and `-` stay on the correct side.
+- **Alignment:** text aligns to the start and numbers to the end of a column. Long paths lose their beginning, not the folder name.
+- **Joined script:** no letter spacing, italics, capitals, or cut words. Use numbers for months where space is short.
+
+**Text length**
+- Expect translations to be up to twice as long as English. Do not size a box for the English text.
+- On cards, give every text a width that ends inside its box; `.Text` shrinks it to fit, down to 12px. Fonts vary by system, so the estimate assumes the widest common fallback.
+- In the report, labels wrap, and names of projects and models are cut with an ellipsis. Reserve space for axis labels by the longest label, not by a constant.
+
+**Narrow screens**
+- The page itself never scrolls sideways. Wide tables and charts scroll in their own container, and charts open at the latest data in both directions.
+
+**Check:** look at all twelve cards and the report, wide and at 390px, in `ckb` and in the language with the longest text.
