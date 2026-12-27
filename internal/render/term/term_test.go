@@ -1,6 +1,7 @@
 package term
 
 import (
+	"burnmint/internal/analytics"
 	"strings"
 	"testing"
 	"time"
@@ -51,5 +52,36 @@ func TestWatchDelta(t *testing.T) {
 	}
 	if !strings.Contains(b.String(), string(red)+"[cache miss]"+reset) {
 		t.Errorf("colored output lacks a red tag: %q", b.String())
+	}
+}
+
+func TestLogTextCannotControlTheTerminal(t *testing.T) {
+	const dirty = "a\x1b[31mb\x1b]0;title\x07c\x1bcd\re\u009bf\ng"
+	if got := clean(dirty); got != "abcdefg" {
+		t.Errorf("clean = %q, want abcdefg", got)
+	}
+	var b strings.Builder
+	r := New(&b, Options{Location: time.UTC})
+	if err := r.Tools(analytics.ToolStats{Calls: 1, Sessions: 1, Tools: []analytics.ToolCount{{Name: dirty, Calls: 1}}}); err != nil {
+		t.Fatal(err)
+	}
+	stats := []analytics.ProjectStats{{Project: "/x/" + dirty}}
+	if err := r.Projects(stats); err != nil {
+		t.Fatal(err)
+	}
+	if out := b.String(); strings.ContainsAny(out, "\x1b\x07\r\u009b") {
+		t.Errorf("control characters in output: %q", out)
+	}
+}
+
+func TestUnpricedSavingsAreNotZero(t *testing.T) {
+	var b strings.Builder
+	r := New(&b, Options{Location: time.UTC})
+	stats := []analytics.ProjectStats{{Project: "/x/app", Totals: analytics.Totals{Cost: pricing.Estimate{Unpriced: []string{"mystery"}}}}}
+	if err := r.Projects(stats); err != nil {
+		t.Fatal(err)
+	}
+	if out := b.String(); strings.Contains(out, "$0.00") || strings.Count(out, "n/a") != 2 {
+		t.Errorf("want cost and savings as n/a:\n%s", out)
 	}
 }

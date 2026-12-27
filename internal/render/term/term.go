@@ -38,6 +38,7 @@ type Options struct {
 	Color    bool           // emit ANSI styles
 	Bell     bool           // ring the terminal bell on alerts
 	Location *time.Location // time zone of displayed times
+	Home     string         // shown as "~" in project paths; empty to disable
 }
 
 // Renderer writes reports to a terminal.
@@ -63,6 +64,20 @@ func (r *Renderer) time(t time.Time) string {
 		return "-"
 	}
 	return t.In(r.opts.Location).Format(timeLayout)
+}
+
+func (r *Renderer) project(path string) string { return clean(ShortenHome(path, r.opts.Home)) }
+
+// ShortenHome replaces the directory home at the start of a project path by
+// "~". An empty home changes nothing.
+func ShortenHome(path, home string) string {
+	if home == "" || len(path) < len(home) || !strings.EqualFold(path[:len(home)], home) {
+		return path
+	}
+	if rest := path[len(home):]; rest == "" || rest[0] == '/' {
+		return "~" + rest
+	}
+	return path
 }
 
 // flush writes a finished report in one call.
@@ -146,7 +161,7 @@ func (r *Renderer) Session(s analytics.SessionStats, models []analytics.ModelSta
 func (r *Renderer) session(b *strings.Builder, s analytics.SessionStats, models []analytics.ModelStats) {
 	names := make([]string, len(models))
 	for i, m := range models {
-		names[i] = m.Model
+		names[i] = clean(m.Model)
 	}
 	if len(names) == 0 {
 		names = []string{"unknown"}
@@ -156,7 +171,7 @@ func (r *Renderer) session(b *strings.Builder, s analytics.SessionStats, models 
 		length = duration(s.LastActiveAt.Sub(s.StartedAt))
 	}
 
-	r.field(b, "Project", s.Project)
+	r.field(b, "Project", r.project(s.Project))
 	r.field(b, "Session", fmt.Sprintf("%s  (Last activity: %s, Duration: %s)", shortID(s.ID), r.time(s.LastActiveAt), length))
 	r.field(b, "Model", strings.Join(names, ", "))
 	r.field(b, "Turns", fmt.Sprintf("%d  (Peak context: %s)", len(s.Turns), short(s.PeakContext)))
@@ -172,15 +187,15 @@ func (r *Renderer) session(b *strings.Builder, s analytics.SessionStats, models 
 	r.rule(b)
 	r.metric(b, "Total", number(s.Usage.Total()), green)
 	r.metric(b, "API Equiv.", cost(s.Cost), yellow)
-	if s.Cost.CacheSaved > 0 {
-		r.metric(b, "Cache Saved", dollars(s.Cost.CacheSaved), magenta)
+	if s.Cost.CacheSaved != 0 || s.Cost.Partial() {
+		r.metric(b, "Cache Saved", saved(s.Cost), magenta)
 	}
 
 	if len(s.ToolCounts) > 0 {
 		tools := analytics.Tools([]model.Session{s.Session}).Tools
 		var parts []string
 		for _, t := range tools[:min(topTools, len(tools))] {
-			parts = append(parts, fmt.Sprintf("%s=%d", t.Name, t.Calls))
+			parts = append(parts, fmt.Sprintf("%s=%d", clean(t.Name), t.Calls))
 		}
 		b.WriteString("\n" + r.paint(bold, "Top tools:") + " " + strings.Join(parts, ", ") + "\n")
 	}
@@ -203,7 +218,7 @@ func (r *Renderer) topTurns(b *strings.Builder, title string, turns []analytics.
 			note = "after compaction"
 		}
 		rows[i] = []string{
-			fmt.Sprintf("#%d", t.Number), r.time(t.Timestamp), t.Model,
+			fmt.Sprintf("#%d", t.Number), r.time(t.Timestamp), clean(t.Model),
 			short(t.Usage.Context()), short(t.Usage.OutputTokens),
 			short(t.Usage.CacheWriteTokens), short(t.Usage.CacheReadTokens),
 			cost(t.Cost), note,
@@ -225,7 +240,7 @@ func (r *Renderer) models(b *strings.Builder, models []analytics.ModelStats) {
 	rows := make([][]string, len(models))
 	for i, m := range models {
 		rows[i] = []string{
-			m.Model, number(int64(m.Turns)), short(m.Usage.OutputTokens),
+			clean(m.Model), number(int64(m.Turns)), short(m.Usage.OutputTokens),
 			short(m.Usage.CacheWriteTokens), short(m.Usage.CacheReadTokens),
 			short(m.Usage.Total()), cost(m.Cost),
 		}
@@ -247,7 +262,7 @@ func (r *Renderer) Sessions(sessions []analytics.SessionStats) error {
 			short(s.PeakContext), number(int64(s.Over150k)), number(int64(s.Over200k)),
 			number(int64(s.Compactions)), number(int64(s.CacheMisses)),
 			short(s.Usage.OutputTokens), short(s.Usage.CacheWriteTokens), short(s.Usage.CacheReadTokens),
-			percent(analytics.CacheHitPercent(s.Usage)), short(s.Usage.Total()), cost(s.Cost), s.Project,
+			percent(analytics.CacheHitPercent(s.Usage)), short(s.Usage.Total()), cost(s.Cost), r.project(s.Project),
 		}
 	}
 	var b strings.Builder
@@ -267,9 +282,9 @@ func (r *Renderer) Projects(projects []analytics.ProjectStats) error {
 	rows := make([][]string, len(projects))
 	for i, p := range projects {
 		rows[i] = []string{
-			truncateLeft(p.Project, 48), number(int64(p.Sessions)), number(int64(p.Turns)),
+			truncateLeft(r.project(p.Project), 48), number(int64(p.Sessions)), number(int64(p.Turns)),
 			percent(analytics.CacheHitPercent(p.Usage)), short(p.Usage.Total()),
-			cost(p.Cost), dollars(p.Cost.CacheSaved), r.time(p.LastActiveAt),
+			cost(p.Cost), saved(p.Cost), r.time(p.LastActiveAt),
 		}
 	}
 	var b strings.Builder
@@ -294,7 +309,7 @@ func (r *Renderer) Tools(stats analytics.ToolStats) error {
 	rows := make([][]string, len(stats.Tools))
 	for i, t := range stats.Tools {
 		rows[i] = []string{
-			t.Name, number(int64(t.Calls)), percent(stats.Percent(t.Calls)),
+			clean(t.Name), number(int64(t.Calls)), percent(stats.Percent(t.Calls)),
 			bar(float64(t.Calls), float64(stats.Tools[0].Calls), barWidth),
 		}
 	}
@@ -325,8 +340,8 @@ func (r *Renderer) Window(sum analytics.Summary, hours float64, since time.Time)
 	r.rule(&b)
 	r.metric(&b, "Total", number(sum.Usage.Total()), green)
 	r.metric(&b, "API Equiv.", cost(sum.Cost), yellow)
-	if sum.Cost.CacheSaved > 0 {
-		r.metric(&b, "Cache Saved", dollars(sum.Cost.CacheSaved), magenta)
+	if sum.Cost.CacheSaved != 0 || sum.Cost.Partial() {
+		r.metric(&b, "Cache Saved", saved(sum.Cost), magenta)
 	}
 	r.models(&b, sum.Models)
 	return r.flush(&b)
@@ -355,7 +370,7 @@ func (r *Renderer) Summary(sum analytics.Summary, label string) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s (%d sessions, cache hit: %s, saved: %s)\n",
 		r.paint(bold, "Summary: "+label), sum.Sessions,
-		percent(analytics.CacheHitPercent(sum.Usage)), r.paint(magenta, dollars(sum.Cost.CacheSaved)))
+		percent(analytics.CacheHitPercent(sum.Usage)), r.paint(magenta, saved(sum.Cost)))
 	fmt.Fprintf(&b, "Peak context: %s  %s\n\n", short(sum.PeakContext),
 		bloat(sum.Over150k, sum.Over200k, sum.Compactions, sum.CacheMisses))
 	r.table(&b, []column{

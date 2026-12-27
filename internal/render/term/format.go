@@ -3,63 +3,39 @@ package term
 import (
 	"fmt"
 	"math"
-	"strconv"
+	"regexp"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"burnmint/internal/pricing"
+	"burnmint/internal/render/i18n"
 )
 
 const timeLayout = "2006-01-02 15:04"
 
-// number formats n with thousands separators.
-func number(n int64) string {
-	digits := strconv.FormatInt(n, 10)
-	var b strings.Builder
-	for i, d := range digits {
-		if i > 0 && (len(digits)-i)%3 == 0 && digits[i-1] != '-' {
-			b.WriteByte(',')
+// Terminal output is always in English.
+
+func number(n int64) string           { return i18n.English.Number(n) }
+func short(n int64) string            { return i18n.English.Short(n) }
+func dollars(v float64) string        { return i18n.English.Dollars(v) }
+func cost(e pricing.Estimate) string  { return i18n.English.Cost(e) }
+func percent(v float64) string        { return i18n.English.Percent(v) }
+func saved(e pricing.Estimate) string { return i18n.English.Saved(e) }
+
+// escapes matches terminal control sequences: CSI, OSC, and short escapes.
+var escapes = regexp.MustCompile(`\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)?|.)`)
+
+// clean removes control sequences and characters from text that comes from
+// logs, so that it cannot restyle or rewrite the terminal.
+func clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
 		}
-		b.WriteRune(d)
-	}
-	return b.String()
-}
-
-// short formats n with a k or M suffix.
-func short(n int64) string {
-	switch {
-	case n >= 1_000_000:
-		return fmt.Sprintf("%.2fM", float64(n)/1_000_000)
-	case n >= 1_000:
-		return fmt.Sprintf("%.1fk", float64(n)/1_000)
-	default:
-		return strconv.FormatInt(n, 10)
-	}
-}
-
-func dollars(v float64) string {
-	if v > 0 && v < 0.01 {
-		return fmt.Sprintf("$%.4f", v)
-	}
-	return fmt.Sprintf("$%.2f", v)
-}
-
-// cost formats an estimate. "~" marks a partial cost, and "n/a" one without
-// any priced usage.
-func cost(e pricing.Estimate) string {
-	switch {
-	case !e.Partial():
-		return dollars(e.Cost)
-	case e.Cost == 0:
-		return "n/a"
-	default:
-		return "~" + dollars(e.Cost)
-	}
-}
-
-func percent(v float64) string {
-	return fmt.Sprintf("%.1f%%", v)
+		return r
+	}, escapes.ReplaceAllString(s, ""))
 }
 
 func duration(d time.Duration) string {
@@ -96,6 +72,7 @@ func truncateLeft(s string, width int) string {
 
 // shortID abbreviates a session ID to a prefix accepted by --session.
 func shortID(id string) string {
+	id = clean(id)
 	return id[:min(8, len(id))]
 }
 
