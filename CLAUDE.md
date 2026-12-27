@@ -2,7 +2,7 @@
 
 ## Session Workflow
 - Read `AGENTS.md` first for project scope and architecture.
-- Read `DESIGN.md` only when working on `wrapped` cards, SVG/HTML templates, or the `dashboard` UI.
+- Read `DESIGN.md` only when working on the `wrapped` cards or the HTML `report`.
 
 ## Verification Commands
 Run these before completing any Go task:

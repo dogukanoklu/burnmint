@@ -6,8 +6,8 @@ It is a single-binary Go application following Effective Go conventions.
 
 Core capabilities:
 - Terminal usage tables, rolling windows, tool breakdowns, and live `+delta` watch stream (`watch`).
-- Shareable, Spotify Wrapped–style visual summary cards (`wrapped`).
-- Optional self-contained local HTML dashboard (`dashboard`) embedded via `//go:embed`.
+- Shareable, Spotify Wrapped–style set of cards (`wrapped`) as PNG, JPEG, GIF, or SVG, with an optional HTML gallery.
+- Self-contained static HTML report (`report`) built from templates embedded via `//go:embed`.
 
 **Provider-agnostic rule:** Never couple core analytics, pricing, rendering, or CLI routing to Claude Code's `.jsonl` format. Every AI coding tool lives behind an isolated adapter under `internal/provider/` and emits normalized domain types.
 
@@ -38,8 +38,10 @@ burnmint/
 │   ├── render/
 │   │   ├── term/                 # ANSI tables, ASCII bars, live +delta watch output
 │   │   ├── export/               # JSON and CSV writers
-│   │   └── web/                  # //go:embed HTML/SVG dashboard & wrapped templates
+│   │   ├── i18n/                 # Report translations and number formats
+│   │   └── web/                  # //go:embed HTML/SVG report & wrapped templates
 │   └── watch/                    # Polling loop with (mtime, size) signature cache
+├── assets/brand/                 # Embedded logo and badge SVGs
 ├── configs/
 │   └── pricing.example.json
 ├── testdata/                     # Anonymized .jsonl fixtures for unit tests
@@ -78,7 +80,7 @@ Adding a new tool requires only:
 3. Adding default rates in `internal/pricing/` if needed.
 
 ## 6. Design System (`burnmint` Visual Identity)
-Applies to `wrapped` cards and the embedded `dashboard` HTML/SVG templates:
+Applies to the `wrapped` cards and the HTML `report`:
 - **Palette:**
   - Background: `#0a0a0b` / `#0F0F12` (matte dark)
   - Borders: crisp 1px grid lines (`#1f2421`)
@@ -86,12 +88,7 @@ Applies to `wrapped` cards and the embedded `dashboard` HTML/SVG templates:
   - Warning / cost accent: `#FBBF24` (amber)
   - Muted secondary text: `#9CA3AF`
 - **Aesthetic:** Clean, dense, engineering-focused layout. Minimal decoration, sharp alignment, zero generic marketing filler.
-- **Wrapped Card Hierarchy:**
-  1. Period + active provider badge(s) (e.g., `2026 WRAPPED · CLAUDE`)
-  2. Hero metric: total tokens burned & API equivalent cost
-  3. Cache efficiency callout: hit `%` + money saved
-  4. Top model, top tool, peak context, total turns / longest session
-  5. Single-line deterministic persona badge
+- **Wrapped cards:** nine story cards, one summary poster, and a two-sided animated banknote, specified in `DESIGN.md` §4.
 
 ## 7. Wrapped Persona Rules
 Keep badge assignment deterministic in `internal/persona/`:
@@ -99,13 +96,17 @@ Keep badge assignment deterministic in `internal/persona/`:
 - `Context Hoarder` — >= 25% of turns exceed 200k context
 - `Midnight Compiler` — peak activity between 00:00 and 05:00 local time
 - `Tool Maestro` — top tool accounts for >= 35% of total calls
-- `Sprint Burner` — single-day spend exceeds 40% of period total
+- `Sprint Burner` — single-day spend exceeds 40% of period total, with at least 2 active days
 
 ## 8. CLI & Operational Constraints
 - Subcommands:
   - `latest`, `sessions`, `projects`, `tools`, `window`, `today`, `week`, `all`, `watch`
-  - New: `wrapped`, `dashboard`
-- Flags: `-p/--project`, `-s/--session`, `-n/--limit`, `--sort {date,cost,tokens}`, `--since YYYY-MM-DD`, `--model`, `--hours`, `-i/--interval`, `--alert-cost`, `--alert-ctx`, `--prices`, `--json`, `--csv`, `--no-color`.
+  - `wrapped` (writes a directory of cards), `report` (writes one file); see `-o/--out`, `--open`, `--lang`, and `--theme`
+  - `help [command]`, `version`
+- Flags: `-p/--project`, `-s/--session`, `-n/--limit`, `--sort {date,cost,tokens}`, `--since {YYYY-MM-DD,7d,2w,today,yesterday}`, `--model`, `--hours`, `-i/--interval`, `--alert-cost`, `--alert-ctx`, `--prices`, `-f/--format`, `--json`, `--csv`, `--no-color`.
 - **Performance:** In `watch` mode, compare `(modTime, size)` before re-parsing files; emit only single-line `+delta` updates when counts change.
 - **Terminal hygiene:** Strip ANSI codes automatically when `NO_COLOR` is set, when `--json`/`--csv` is active, or when stdout is not a TTY.
+- **Formats:** one flag, `-f/--format`, selects the file type; do not add a flag per type. `wrapped` takes `png` (default), `jpeg`, `gif` (animated cards only), `svg`, and `html` (gallery), also several separated by commas; `report` takes `html`; other commands take `table` (default), `json`, and mostly `csv`. `--json` and `--csv` are shorthands.
+- **Flags:** declare each flag once in the `options` table in `args.go`, with the commands it applies to. Parsing, errors, and help follow from it.
+- **Image export:** `png`, `jpeg`, and `gif` run an installed Chromium-based browser headless, with a temporary profile and name resolution disabled. Do not add an SVG rasterizer dependency.
 - **Privacy:** Local-only execution. No network requests, no telemetry, no external uploads.
