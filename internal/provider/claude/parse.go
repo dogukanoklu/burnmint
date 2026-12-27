@@ -126,7 +126,7 @@ func newSessionParser(path, folder string, opts provider.ParseOptions) *sessionP
 		session: model.Session{
 			ID:         strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
 			Provider:   providerName,
-			Project:    decodeFolder(folder),
+			Project:    guessProject(folder),
 			ByModel:    make(map[string]model.Usage),
 			ToolCounts: make(map[string]int),
 		},

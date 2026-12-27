@@ -5,65 +5,20 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"burnmint/internal/analytics"
-)
-
-const usageText = `burnmint shows token usage from local AI coding assistant logs.
-
-Usage:
-  burnmint [command] [flags]
-
-Commands:
-  latest      Show the most recent session (default)
-  sessions    List recent sessions
-  projects    Group usage and cost by project
-  tools       Show tool call counts
-  window      Show a rolling usage window
-  today       Show daily usage for the last 24 hours
-  week        Show daily usage for the last 7 days
-  all         Show daily usage for all recorded sessions
-  watch       Follow the most recent session live
-
-Flags:
-  -p, --project           Only sessions of the current directory, if it has any
-  -s, --session ID        Show the session whose ID starts with ID
-  -n, --limit N           Number of sessions listed by 'sessions' (default 12)
-      --sort KEY          Order of 'sessions' and 'projects': date, cost, or
-                          tokens (default date)
-      --since YYYY-MM-DD  Only activity on or after this local date
-      --model NAME        Only models whose name contains NAME
-      --hours H           Length of 'window' in hours (default 5)
-  -i, --interval SEC      Polling interval of 'watch' in seconds (default 3)
-      --alert-cost USD    Alert in 'watch' when the session cost reaches USD
-      --alert-ctx TOKENS  Alert in 'watch' when the context reaches TOKENS
-      --prices FILE       JSON file overriding the built-in prices
-      --json              Write JSON (all commands except 'watch')
-      --csv               Write CSV (sessions, projects, tools, today, week, all)
-      --no-color          Disable colors; also set by the NO_COLOR variable
-  -h, --help              Show this help
-
-Costs are API-equivalent estimates. "~" marks a total that excludes models
-without a known price.
-
-Examples:
-  burnmint -p
-  burnmint sessions -n 20 --sort cost
-  burnmint week --model opus --json
-  burnmint watch --alert-cost 50 --alert-ctx 250000
-`
-
-var (
-	commands    = []string{"latest", "sessions", "projects", "tools", "window", "today", "week", "all", "watch"}
-	csvCommands = []string{"sessions", "projects", "tools", "today", "week", "all"}
-	sortKeys    = []analytics.SortKey{analytics.SortDate, analytics.SortCost, analytics.SortTokens}
+	"burnmint/internal/render/i18n"
+	"burnmint/internal/render/web"
 )
 
 type config struct {
 	command      string
+	help         bool // show the help of command, or of the program if it is empty
 	projectOnly  bool
 	session      string
 	limit        int
@@ -75,59 +30,284 @@ type config struct {
 	alertCost    float64
 	alertContext int64
 	prices       string
-	json         bool
-	csv          bool
+	formats      []string
+	defaulted    bool // formats were not chosen by the user
 	noColor      bool
+	out          string
+	open         bool
+	locale       *i18n.Locale
+	theme        web.Theme
+}
+
+// wants reports whether format was requested.
+func (c config) wants(format string) bool { return slices.Contains(c.formats, format) }
+
+// Output formats.
+const (
+	formatTable = "table"
+	formatJSON  = "json"
+	formatCSV   = "csv"
+	formatPNG   = "png"
+	formatJPEG  = "jpeg"
+	formatGIF   = "gif"
+	formatSVG   = "svg"
+	formatHTML  = "html"
+)
+
+type command struct {
+	name, summary string
+	group         string
+	formats       []string // the first is the default; empty if output is fixed
+	examples      []string
+}
+
+const (
+	groupUsage   = "Sessions"
+	groupPeriods = "Periods"
+	groupShare   = "Share"
+	groupOther   = "Other"
+)
+
+var (
+	groups = []string{groupUsage, groupPeriods, groupShare, groupOther}
+
+	listFormats = []string{formatTable, formatJSON, formatCSV}
+	viewFormats = []string{formatTable, formatJSON}
+)
+
+var commands = []command{
+	{"latest", "Show the most recent session (default)", groupUsage, viewFormats,
+		[]string{"burnmint -p", "burnmint -s a1b2c3d4"}},
+	{"sessions", "List recent sessions", groupUsage, listFormats,
+		[]string{"burnmint sessions -n 20 --sort cost", "burnmint sessions --since 7d -f csv"}},
+	{"projects", "Group usage and cost by project", groupUsage, listFormats,
+		[]string{"burnmint projects --sort cost"}},
+	{"tools", "Show tool call counts", groupUsage, listFormats, []string{"burnmint tools --since 30d"}},
+	{"watch", "Follow the most recent session live", groupUsage, nil,
+		[]string{"burnmint watch --alert-cost 50 --alert-ctx 250000"}},
+	{"window", "Show a rolling usage window", groupPeriods, viewFormats, []string{"burnmint window --hours 5"}},
+	{"today", "Show daily usage for the last 24 hours", groupPeriods, listFormats, []string{"burnmint today"}},
+	{"week", "Show daily usage for the last 7 days", groupPeriods, listFormats,
+		[]string{"burnmint week --model opus -f json"}},
+	{"all", "Show daily usage for all recorded sessions", groupPeriods, listFormats,
+		[]string{"burnmint all --since 2026-12-01"}},
+	{"wrapped", "Write a set of shareable cards as images", groupShare,
+		[]string{formatPNG, formatJPEG, formatGIF, formatSVG, formatHTML},
+		[]string{"burnmint wrapped --open", "burnmint wrapped -f gif", "burnmint wrapped -f jpeg --lang tr", "burnmint wrapped -f png,html -o cards"}},
+	{"report", "Write a detailed HTML report", groupShare, []string{formatHTML},
+		[]string{"burnmint report --open", "burnmint report --since 30d -o december.html"}},
+	{"help", "Show help for burnmint or a command", groupOther, nil, []string{"burnmint help wrapped"}},
+	{"version", "Show the version", groupOther, nil, nil},
+}
+
+func commandNames() []string {
+	names := make([]string, len(commands))
+	for i, c := range commands {
+		names[i] = c.name
+	}
+	return names
+}
+
+func findCommand(name string) (command, bool) {
+	i := slices.IndexFunc(commands, func(c command) bool { return c.name == name })
+	if i < 0 {
+		return command{}, false
+	}
+	return commands[i], true
+}
+
+// option describes a flag. It applies to the listed commands, or to all
+// commands if there are none.
+type option struct {
+	name, short string
+	arg, help   string
+	commands    []string
+	bind        func(fs *flag.FlagSet, name string, c *config)
+}
+
+func (o option) appliesTo(command string) bool {
+	return len(o.commands) == 0 || slices.Contains(o.commands, command)
+}
+
+var (
+	fileCommands = []string{"wrapped", "report"}
+	dataCommands = []string{"latest", "sessions", "projects", "tools", "window", "today", "week", "all"}
+	csvCommands  = []string{"sessions", "projects", "tools", "today", "week", "all"}
+)
+
+var options = []option{
+	{"project", "p", "", "Only the current directory's project, if it has sessions", nil,
+		func(fs *flag.FlagSet, name string, c *config) { fs.BoolVar(&c.projectOnly, name, false, "") }},
+	{"since", "", "WHEN", "Only activity since a date (2026-12-01), an age (7d, 2w), today, or yesterday", nil,
+		func(fs *flag.FlagSet, name string, c *config) {
+			fs.Func(name, "", func(s string) (err error) {
+				c.since, err = parseSince(s, time.Now())
+				return err
+			})
+		}},
+	{"model", "", "NAME", "Only models whose name contains NAME", nil,
+		func(fs *flag.FlagSet, name string, c *config) { fs.StringVar(&c.model, name, "", "") }},
+	{"session", "s", "ID", "Show the session whose ID starts with ID", []string{"latest"},
+		func(fs *flag.FlagSet, name string, c *config) { fs.StringVar(&c.session, name, "", "") }},
+	{"limit", "n", "N", "Number of sessions (default 12)", []string{"sessions"},
+		func(fs *flag.FlagSet, name string, c *config) {
+			c.limit = 12
+			fs.Func(name, "", func(s string) error {
+				n, err := strconv.Atoi(s)
+				if err != nil || n < 1 {
+					return errors.New("must be a whole number of at least 1")
+				}
+				c.limit = n
+				return nil
+			})
+		}},
+	{"sort", "", "KEY", "Order: date, cost, or tokens (default date)", []string{"sessions", "projects"},
+		func(fs *flag.FlagSet, name string, c *config) {
+			c.sort = analytics.SortDate
+			fs.Func(name, "", func(s string) error {
+				c.sort = analytics.SortKey(s)
+				if !slices.Contains([]analytics.SortKey{analytics.SortDate, analytics.SortCost, analytics.SortTokens}, c.sort) {
+					return errors.New("must be date, cost, or tokens")
+				}
+				return nil
+			})
+		}},
+	{"hours", "", "H", "Length of the window in hours (default 5)", []string{"window"},
+		func(fs *flag.FlagSet, name string, c *config) {
+			c.hours = 5
+			fs.Func(name, "", floatRange(&c.hours, 0, 1e6))
+		}},
+	{"interval", "i", "SEC", "Polling interval in seconds (default 3)", []string{"watch"},
+		func(fs *flag.FlagSet, name string, c *config) {
+			c.interval = 3 * time.Second
+			fs.Func(name, "", func(s string) error {
+				seconds, err := strconv.ParseFloat(s, 64)
+				if err != nil || !(seconds >= 0.5 && seconds <= 86400) { // also rejects NaN
+					return errors.New("must be between 0.5 and 86400")
+				}
+				c.interval = time.Duration(seconds * float64(time.Second))
+				return nil
+			})
+		}},
+	{"alert-cost", "", "USD", "Alert when the session cost reaches USD", []string{"watch"},
+		func(fs *flag.FlagSet, name string, c *config) { fs.Func(name, "", floatRange(&c.alertCost, 0, 1e9)) }},
+	{"alert-ctx", "", "TOKENS", "Alert when the context reaches TOKENS", []string{"watch"},
+		func(fs *flag.FlagSet, name string, c *config) {
+			fs.Func(name, "", func(s string) error {
+				n, err := strconv.ParseInt(s, 10, 64)
+				if err != nil || n < 1 {
+					return errors.New("must be a positive whole number")
+				}
+				c.alertContext = n
+				return nil
+			})
+		}},
+	{"format", "f", "LIST", "", slices.Concat(dataCommands, fileCommands),
+		func(fs *flag.FlagSet, name string, c *config) {
+			fs.Func(name, "", func(s string) error {
+				c.formats = strings.Split(strings.ToLower(s), ",")
+				return nil
+			})
+		}},
+	{"json", "", "", "Same as --format json", dataCommands, bindFormat(formatJSON)},
+	{"csv", "", "", "Same as --format csv", csvCommands, bindFormat(formatCSV)},
+	{"out", "o", "PATH", "", fileCommands,
+		func(fs *flag.FlagSet, name string, c *config) { fs.StringVar(&c.out, name, "", "") }},
+	{"open", "", "", "Open the result", fileCommands,
+		func(fs *flag.FlagSet, name string, c *config) { fs.BoolVar(&c.open, name, false, "") }},
+	{"lang", "", "CODE", "Language: en, tr, kmr (Kurmanji), or ckb (Sorani) (default en)", fileCommands,
+		func(fs *flag.FlagSet, name string, c *config) {
+			c.locale = i18n.English
+			fs.Func(name, "", func(s string) (err error) {
+				c.locale, err = i18n.Get(s)
+				return err
+			})
+		}},
+	{"theme", "", "NAME", "Banknote colors: original or burnmint (default original)", fileCommands,
+		func(fs *flag.FlagSet, name string, c *config) {
+			fs.Func(name, "", func(s string) (err error) {
+				c.theme, err = web.ParseTheme(s)
+				return err
+			})
+		}},
+	{"prices", "", "FILE", "JSON file overriding the built-in prices", nil,
+		func(fs *flag.FlagSet, name string, c *config) { fs.StringVar(&c.prices, name, "", "") }},
+	{"no-color", "", "", "Disable colors; also set by the NO_COLOR variable", nil,
+		func(fs *flag.FlagSet, name string, c *config) { fs.BoolVar(&c.noColor, name, false, "") }},
+	{"help", "h", "", "Show help; combine with a command for its flags", nil,
+		func(fs *flag.FlagSet, name string, c *config) { fs.BoolVar(&c.help, name, false, "") }},
+}
+
+func bindFormat(format string) func(*flag.FlagSet, string, *config) {
+	return func(fs *flag.FlagSet, name string, c *config) {
+		fs.BoolFunc(name, "", func(string) error {
+			c.formats = append(c.formats, format)
+			return nil
+		})
+	}
+}
+
+// floatRange parses a number above low and up to high into target.
+func floatRange(target *float64, low, high float64) func(string) error {
+	return func(s string) error {
+		v, err := strconv.ParseFloat(s, 64)
+		if err != nil || !(v > low && v <= high) { // also rejects NaN
+			return fmt.Errorf("must be a number above %g and at most %.0f", low, high)
+		}
+		*target = v
+		return nil
+	}
+}
+
+// parseSince parses a local date, or an age in days or weeks. All forms refer
+// to the start of a day.
+func parseSince(s string, now time.Time) (time.Time, error) {
+	invalid := errors.New("must be a date like 2026-12-01, an age like 7d or 2w, today, or yesterday")
+	year, month, day := now.Date()
+	today := time.Date(year, month, day, 0, 0, 0, 0, now.Location())
+	switch s {
+	case "":
+		return time.Time{}, invalid
+	case "today":
+		return today, nil
+	case "yesterday":
+		return today.AddDate(0, 0, -1), nil
+	}
+	if t, err := time.ParseInLocation(time.DateOnly, s, now.Location()); err == nil {
+		return t, nil
+	}
+	n, err := strconv.Atoi(s[:len(s)-1])
+	if err != nil || n < 0 || n > 36500 {
+		return time.Time{}, invalid
+	}
+	switch s[len(s)-1] {
+	case 'd':
+		return today.AddDate(0, 0, -n), nil
+	case 'w':
+		return today.AddDate(0, 0, -7*n), nil
+	default:
+		return time.Time{}, invalid
+	}
 }
 
 func parseArgs(args []string) (config, error) {
 	var cfg config
 	fs := flag.NewFlagSet("burnmint", flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // run reports errors and usage
-	for _, name := range []string{"p", "project"} {
-		fs.BoolVar(&cfg.projectOnly, name, false, "")
-	}
-	for _, name := range []string{"s", "session"} {
-		fs.StringVar(&cfg.session, name, "", "")
-	}
-	for _, name := range []string{"n", "limit"} {
-		fs.IntVar(&cfg.limit, name, 12, "")
-	}
-	seconds := 3.0
-	for _, name := range []string{"i", "interval"} {
-		fs.Float64Var(&seconds, name, seconds, "")
-	}
-	cfg.sort = analytics.SortDate
-	fs.Func("sort", "", func(s string) error {
-		cfg.sort = analytics.SortKey(s)
-		if !slices.Contains(sortKeys, cfg.sort) {
-			return errors.New("must be date, cost, or tokens")
+	for _, o := range options {
+		o.bind(fs, o.name, &cfg)
+		if o.short != "" {
+			o.bind(fs, o.short, &cfg)
 		}
-		return nil
-	})
-	fs.Func("since", "", func(s string) error {
-		t, err := time.ParseInLocation(time.DateOnly, s, time.Local)
-		if err != nil {
-			return errors.New("must have the form YYYY-MM-DD")
-		}
-		cfg.since = t
-		return nil
-	})
-	fs.StringVar(&cfg.model, "model", "", "")
-	fs.Float64Var(&cfg.hours, "hours", 5, "")
-	fs.Float64Var(&cfg.alertCost, "alert-cost", 0, "")
-	fs.Int64Var(&cfg.alertContext, "alert-ctx", 0, "")
-	fs.StringVar(&cfg.prices, "prices", "", "")
-	fs.BoolVar(&cfg.json, "json", false, "")
-	fs.BoolVar(&cfg.csv, "csv", false, "")
-	fs.BoolVar(&cfg.noColor, "no-color", false, "")
+	}
+	version := fs.Bool("version", false, "")
 
 	// Package flag stops at the first positional argument. Resume after it so
 	// that flags may appear on both sides of the command.
 	var positional []string
 	for {
 		if err := fs.Parse(args); err != nil {
-			return config{}, err
+			return config{}, flagError(err)
 		}
 		if fs.NArg() == 0 {
 			break
@@ -135,38 +315,129 @@ func parseArgs(args []string) (config, error) {
 		positional = append(positional, fs.Arg(0))
 		args = fs.Args()[1:]
 	}
-	set := make(map[string]bool)
-	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
-
-	cfg.command = "latest"
-	if len(positional) > 0 {
-		cfg.command = positional[0]
+	if *version {
+		return config{command: "version"}, nil
 	}
-	// The negated comparisons also reject NaN.
-	switch {
-	case len(positional) > 1:
+	if len(positional) > 0 && positional[0] == "help" {
+		cfg.help = true
+		positional = positional[1:]
+	}
+	if len(positional) > 1 {
 		return config{}, fmt.Errorf("unexpected argument %q", positional[1])
-	case !slices.Contains(commands, cfg.command):
-		return config{}, fmt.Errorf("unknown command %q (want one of %s)", cfg.command, strings.Join(commands, ", "))
-	case cfg.limit < 1:
-		return config{}, errors.New("--limit must be at least 1")
-	case !(cfg.hours > 0 && cfg.hours <= 1e6):
-		return config{}, errors.New("--hours must be positive and at most 1000000")
-	case !(seconds >= 0.5 && seconds <= 86400):
-		return config{}, errors.New("--interval must be between 0.5 and 86400 seconds")
-	case set["alert-cost"] && !(cfg.alertCost > 0):
-		return config{}, errors.New("--alert-cost must be positive")
-	case set["alert-ctx"] && cfg.alertContext <= 0:
-		return config{}, errors.New("--alert-ctx must be positive")
-	case cfg.session != "" && cfg.command != "latest":
-		return config{}, fmt.Errorf("--session cannot be combined with %q", cfg.command)
-	case cfg.json && cfg.csv:
-		return config{}, errors.New("--json and --csv are mutually exclusive")
-	case cfg.json && cfg.command == "watch":
-		return config{}, errors.New(`--json is not supported by "watch"`)
-	case cfg.csv && !slices.Contains(csvCommands, cfg.command):
-		return config{}, fmt.Errorf("--csv is not supported by %q", cfg.command)
 	}
-	cfg.interval = time.Duration(seconds * float64(time.Second))
+	if len(positional) == 1 {
+		cfg.command = positional[0]
+	} else if !cfg.help {
+		cfg.command = "latest"
+	}
+	if cfg.help && cfg.command == "" {
+		return cfg, nil
+	}
+	cmd, ok := findCommand(cfg.command)
+	if !ok {
+		return config{}, fmt.Errorf("unknown command %q%s", cfg.command, suggest(cfg.command, commandNames(), ""))
+	}
+	if cfg.help {
+		return cfg, nil
+	}
+
+	var misplaced error
+	fs.Visit(func(f *flag.Flag) {
+		for _, o := range options {
+			if (o.name == f.Name || o.short == f.Name) && !o.appliesTo(cmd.name) && misplaced == nil {
+				misplaced = fmt.Errorf("--%s is not supported by %q, only by %s", o.name, cmd.name, strings.Join(o.commands, ", "))
+			}
+		}
+	})
+	if misplaced != nil {
+		return config{}, misplaced
+	}
+	if err := cfg.setFormats(cmd); err != nil {
+		return config{}, err
+	}
+	if cmd.name == "wrapped" && slices.Contains([]string{".svg", ".png", ".jpg", ".jpeg", ".gif", ".html"}, strings.ToLower(filepath.Ext(cfg.out))) {
+		return config{}, errors.New(`--out must name a directory for "wrapped"; choose the file type with --format`)
+	}
 	return cfg, nil
+}
+
+// setFormats checks the requested formats and applies the default of cmd.
+func (c *config) setFormats(cmd command) error {
+	if len(cmd.formats) == 0 {
+		return nil
+	}
+	if len(c.formats) == 0 {
+		c.formats, c.defaulted = cmd.formats[:1], true
+		return nil
+	}
+	var formats []string
+	for _, f := range c.formats {
+		f = strings.TrimSpace(f)
+		if f == "jpg" {
+			f = formatJPEG
+		}
+		if !slices.Contains(cmd.formats, f) {
+			return fmt.Errorf("%q does not support the format %q (want %s)", cmd.name, f, strings.Join(cmd.formats, ", "))
+		}
+		if !slices.Contains(formats, f) {
+			formats = append(formats, f)
+		}
+	}
+	if len(formats) > 1 && cmd.name != "wrapped" {
+		return fmt.Errorf("%q writes one format at a time", cmd.name)
+	}
+	c.formats = formats
+	return nil
+}
+
+// flagError rewrites errors of package flag and suggests corrections.
+func flagError(err error) error {
+	name, ok := strings.CutPrefix(err.Error(), "flag provided but not defined: -")
+	if !ok {
+		return err
+	}
+	name = strings.TrimPrefix(name, "-")
+	if slices.Contains([]string{formatPNG, formatJPEG, "jpg", formatGIF, formatSVG, formatHTML}, name) {
+		return fmt.Errorf("unknown flag --%s; use --format %s", name, name)
+	}
+	names := make([]string, len(options))
+	for i, o := range options {
+		names[i] = o.name
+	}
+	return fmt.Errorf("unknown flag --%s%s", name, suggest(name, names, "--"))
+}
+
+// suggest returns a hint naming the candidate closest to name, if any is close.
+func suggest(name string, candidates []string, prefix string) string {
+	best, distance := "", 3
+	for _, c := range candidates {
+		if d := editDistance(name, c); d < distance && d < len(c) {
+			best, distance = c, d
+		}
+	}
+	if best == "" {
+		return ""
+	}
+	return fmt.Sprintf("; did you mean %q?", prefix+best)
+}
+
+// editDistance returns the number of single-byte edits that turn a into b.
+func editDistance(a, b string) int {
+	row := make([]int, len(b)+1)
+	for j := range row {
+		row[j] = j
+	}
+	for i := range len(a) {
+		diagonal := row[0]
+		row[0] = i + 1
+		for j := range len(b) {
+			substitution := diagonal
+			if a[i] != b[j] {
+				substitution++
+			}
+			diagonal = row[j+1]
+			row[j+1] = min(substitution, row[j]+1, row[j+1]+1)
+		}
+	}
+	return row[len(b)]
 }

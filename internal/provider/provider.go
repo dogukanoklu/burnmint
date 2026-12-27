@@ -22,6 +22,7 @@ type Provider interface {
 	// Name returns the unique identifier of the provider.
 	Name() string
 	// DiscoverFiles returns session log paths, most recently modified first.
+	// With projectOnly, it returns only those of the current directory.
 	// If projectOnly is set, it prefers logs of the current directory.
 	DiscoverFiles(projectOnly bool) ([]string, error)
 	// ParseFile normalizes the session log at path.

@@ -3,8 +3,6 @@ package main
 
 import (
 	"context"
-	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -33,13 +31,16 @@ func main() {
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	cfg, err := parseArgs(args)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, usageText)
-		return exitOK
-	}
-	if err != nil {
-		fmt.Fprintf(stderr, "burnmint: %v\nRun 'burnmint --help' for usage.\n", err)
+	switch {
+	case err != nil:
+		fmt.Fprintf(stderr, "burnmint: %v\nRun 'burnmint help' for usage.\n", err)
 		return exitUsage
+	case cfg.help:
+		fmt.Fprint(stdout, helpText(cfg.command))
+		return exitOK
+	case cfg.command == "version":
+		fmt.Fprint(stdout, versionText())
+		return exitOK
 	}
 	a := &app{config: cfg, providers: provider.Registry(), stdout: stdout, stderr: stderr}
 	if err := a.run(ctx); err != nil {

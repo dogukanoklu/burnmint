@@ -26,8 +26,18 @@ func (f File) Parse(opts ParseOptions) (model.Session, error) {
 }
 
 // Discover returns the session logs of all given providers, most recently
-// modified first.
-func Discover(providers []Provider, projectOnly bool) ([]File, error) {
+// modified first. If projectOnly is set but no provider has a log for the
+// current directory, it returns all logs and reports that in allProjects.
+func Discover(providers []Provider, projectOnly bool) (files []File, allProjects bool, err error) {
+	files, err = discover(providers, projectOnly)
+	if err != nil || !projectOnly || len(files) > 0 {
+		return files, false, err
+	}
+	files, err = discover(providers, false)
+	return files, len(files) > 0, err
+}
+
+func discover(providers []Provider, projectOnly bool) ([]File, error) {
 	var files []File
 	for _, p := range providers {
 		paths, err := p.DiscoverFiles(projectOnly)

@@ -49,8 +49,8 @@ func (p *Provider) rootDir() (string, error) {
 }
 
 // DiscoverFiles implements provider.Provider. A missing log directory yields
-// no files. If projectOnly is set but the current directory has no logs, it
-// returns the logs of all projects.
+// no files. If projectOnly is set, it returns only the logs of the current
+// directory and its subdirectories.
 func (p *Provider) DiscoverFiles(projectOnly bool) ([]string, error) {
 	root, err := p.rootDir()
 	if err != nil {
@@ -100,9 +100,7 @@ func (p *Provider) DiscoverFiles(projectOnly bool) ([]string, error) {
 				matched = append(matched, f)
 			}
 		}
-		if len(matched) > 0 {
-			files = matched
-		}
+		files = matched
 	}
 
 	slices.SortFunc(files, func(a, b logFile) int {
@@ -146,6 +144,26 @@ func decodeFolder(folder string) string {
 		return strings.ToUpper(m[1]) + ":/" + strings.ReplaceAll(m[2], "-", "/")
 	}
 	return strings.ReplaceAll(folder, "-", "/")
+}
+
+// guessProject names the project of a log that records no working directory.
+// The home directory is taken as it is, because its name would otherwise fall
+// apart at spaces, dots, and dashes, and then no longer be recognized as home.
+func guessProject(folder string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return decodeFolder(folder)
+	}
+	home = normalizePath(filepath.Clean(home))
+	key := encodePath(home)
+	switch name := strings.ToLower(folder); {
+	case name == key:
+		return home
+	case strings.HasPrefix(name, key+"-"):
+		return home + "/" + strings.ReplaceAll(folder[len(key)+1:], "-", "/")
+	default:
+		return decodeFolder(folder)
+	}
 }
 
 // normalizePath gives Windows paths an uppercase drive and forward slashes, so

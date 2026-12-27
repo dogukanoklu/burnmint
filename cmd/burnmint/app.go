@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -32,6 +33,7 @@ type app struct {
 	stderr    io.Writer
 	prices    *pricing.Table
 	term      *term.Renderer
+	progress  bool // announce slow steps on stderr
 }
 
 func (a *app) run(ctx context.Context) error {
@@ -44,7 +46,9 @@ func (a *app) run(ctx context.Context) error {
 		Color:    tty && !a.noColor && os.Getenv("NO_COLOR") == "",
 		Bell:     tty,
 		Location: time.Local,
+		Home:     homeDir(),
 	})
+	a.progress = isTerminal(a.stderr)
 
 	now := time.Now()
 	switch a.command {
@@ -66,9 +70,23 @@ func (a *app) run(ctx context.Context) error {
 		return a.showDays("all time", time.Time{})
 	case "watch":
 		return a.watch(ctx)
+	case "wrapped":
+		return a.writeWrapped(ctx, now)
+	case "report":
+		return a.writeReport(now)
 	default:
 		return fmt.Errorf("unknown command %q", a.command)
 	}
+}
+
+// homeDir returns the home directory in the notation of project paths, or "" if
+// it is unknown.
+func homeDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.ToSlash(home)
 }
 
 func isTerminal(w io.Writer) bool {
@@ -85,12 +103,15 @@ func (a *app) options() provider.ParseOptions {
 }
 
 func (a *app) discover() ([]provider.File, error) {
-	files, err := provider.Discover(a.providers, a.projectOnly)
+	files, allProjects, err := provider.Discover(a.providers, a.projectOnly)
 	if err != nil {
 		return nil, err
 	}
 	if len(files) == 0 {
 		return nil, errNoFiles
+	}
+	if allProjects {
+		fmt.Fprintln(a.stderr, "burnmint: warning: no sessions found for the current directory; using ALL projects")
 	}
 	return files, nil
 }
@@ -151,7 +172,7 @@ func (a *app) showSession() error {
 	}
 	stats := analytics.AnalyzeSession(s, a.prices)
 	top := analytics.RankTurns(s.Turns, a.prices, topTurns)
-	if a.json {
+	if a.wants(formatJSON) {
 		return export.SessionJSON(a.stdout, stats, top, a.prices)
 	}
 	return a.term.Session(stats, analytics.Models(s.Turns, a.prices), top)
@@ -165,9 +186,9 @@ func (a *app) listSessions() error {
 	stats := analytics.Sessions(sessions, a.prices, a.sort)
 	stats = stats[:min(a.limit, len(stats))]
 	switch {
-	case a.json:
+	case a.wants(formatJSON):
 		return export.SessionsJSON(a.stdout, stats, a.prices)
-	case a.csv:
+	case a.wants(formatCSV):
 		return export.SessionsCSV(a.stdout, stats, time.Local)
 	default:
 		return a.term.Sessions(stats)
@@ -181,9 +202,9 @@ func (a *app) listProjects() error {
 	}
 	stats := analytics.Projects(analytics.Sessions(sessions, a.prices, analytics.SortDate), a.sort)
 	switch {
-	case a.json:
+	case a.wants(formatJSON):
 		return export.ProjectsJSON(a.stdout, stats)
-	case a.csv:
+	case a.wants(formatCSV):
 		return export.ProjectsCSV(a.stdout, stats, time.Local)
 	default:
 		return a.term.Projects(stats)
@@ -197,9 +218,9 @@ func (a *app) listTools() error {
 	}
 	stats := analytics.Tools(sessions)
 	switch {
-	case a.json:
+	case a.wants(formatJSON):
 		return export.ToolsJSON(a.stdout, stats)
-	case a.csv:
+	case a.wants(formatCSV):
 		return export.ToolsCSV(a.stdout, stats)
 	default:
 		return a.term.Tools(stats)
@@ -223,7 +244,7 @@ func (a *app) showWindow(cutoff time.Time) error {
 	if a.since.After(cutoff) {
 		cutoff = a.since
 	}
-	if a.json {
+	if a.wants(formatJSON) {
 		return export.WindowJSON(a.stdout, sum, a.hours, cutoff)
 	}
 	return a.term.Window(sum, a.hours, cutoff)
@@ -235,9 +256,9 @@ func (a *app) showDays(label string, cutoff time.Time) error {
 		return err
 	}
 	switch {
-	case a.json:
+	case a.wants(formatJSON):
 		return export.SummaryJSON(a.stdout, sum, label)
-	case a.csv:
+	case a.wants(formatCSV):
 		return export.SummaryCSV(a.stdout, sum)
 	default:
 		return a.term.Summary(sum, label)
@@ -245,11 +266,20 @@ func (a *app) showDays(label string, cutoff time.Time) error {
 }
 
 func (a *app) watch(ctx context.Context) error {
+	if a.projectOnly {
+		// Warn once about a fallback; having no logs yet is fine here.
+		if _, err := a.discover(); err != nil && !errors.Is(err, errNoFiles) {
+			return err
+		}
+	}
 	if err := a.term.WatchHeader(a.interval); err != nil {
 		return err
 	}
 	w := watch.New(watch.Config{
-		Discover:     func() ([]provider.File, error) { return provider.Discover(a.providers, a.projectOnly) },
+		Discover: func() ([]provider.File, error) {
+			files, _, err := provider.Discover(a.providers, a.projectOnly)
+			return files, err
+		},
 		Prices:       a.prices,
 		Options:      a.options(),
 		AlertCost:    a.alertCost,

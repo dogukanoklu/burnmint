@@ -203,7 +203,7 @@ func TestDiscoverFiles(t *testing.T) {
 		}
 	}
 
-	check(true, sibling, other) // no logs for the current directory yet
+	check(true) // no logs for the current directory yet
 
 	session := writeLog(t, root, key, "c.jsonl", "", at(1, 0, 0))
 	agent := writeLog(t, root, key, filepath.Join("c", "subagents", "d.jsonl"), "", at(2, 0, 0))
@@ -222,5 +222,24 @@ func TestRegistered(t *testing.T) {
 	registry := provider.Registry()
 	if len(registry) != 1 || registry[0].Name() != "claude" {
 		t.Errorf("Registry() = %v, want only claude", registry)
+	}
+}
+
+func TestGuessProjectKeepsHomeWhole(t *testing.T) {
+	home := filepath.Join(t.TempDir(), "Jane Doe.Smith-Lee")
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	want := normalizePath(filepath.ToSlash(home))
+	key := nonAlphanumeric.ReplaceAllString(want, "-")
+	for folder, project := range map[string]string{key: want, key + "-code-app": want + "/code/app"} {
+		if got := guessProject(folder); got != project {
+			t.Errorf("guessProject(%q) = %q, want %q", folder, got, project)
+		}
+	}
+
+	root := t.TempDir()
+	path := writeLog(t, root, key, "s.jsonl", "", at(1, 0, 0))
+	if s := parse(t, root, path, provider.ParseOptions{}); s.Project != want {
+		t.Errorf("Project = %q, want %q", s.Project, want)
 	}
 }
