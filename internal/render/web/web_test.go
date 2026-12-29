@@ -82,7 +82,7 @@ var external = regexp.MustCompile(`(?i)(https?:)?//[a-z0-9.-]+\.[a-z]{2,}|@impor
 
 func renderCards(t *testing.T, d Data) []Card {
 	t.Helper()
-	cards, err := WrappedCards(d)
+	cards, err := MintmarkCards(d)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestOutputIsSelfContained(t *testing.T) {
 			t.Errorf("%s: %d cards, want 12", lang, len(cards))
 		}
 		outputs := map[string]string{"report.html": render(t, ReportHTML, d)}
-		outputs["index.html"] = render(t, func(w io.Writer, d Data) error { return WrappedIndex(w, d, cards, []string{"png"}) }, d)
+		outputs["index.html"] = render(t, func(w io.Writer, d Data) error { return MintmarkIndex(w, d, cards, []string{"png"}) }, d)
 		for _, c := range cards {
 			outputs[c.Name+".svg"] = string(c.SVG)
 			if !strings.Contains(outputs["index.html"], `href="`+c.Name+`.png"`) {
@@ -304,7 +304,7 @@ func TestReportSourceFilter(t *testing.T) {
 	}
 }
 
-func TestWrappedWithoutBadgesOrPrices(t *testing.T) {
+func TestMintmarkWithoutBadgesOrPrices(t *testing.T) {
 	d := testData(t, "en")
 	d.Summary.Over200k, d.Summary.Usage.CacheReadTokens = 0, 0
 	d.Summary.Days, d.Tools = d.Summary.Days[:1], analytics.ToolStats{}
@@ -363,17 +363,17 @@ func TestBanknote(t *testing.T) {
 
 func TestReportOpensGallery(t *testing.T) {
 	out := render(t, ReportHTML, testData(t, "en"))
-	if n := strings.Count(out, `href="#wrapped"`); n != 3 { // the button and both banknotes
+	if n := strings.Count(out, `href="#mintmark"`); n != 3 { // the button and both banknotes
 		t.Errorf("%d links to the gallery, want 3", n)
 	}
-	if strings.Count(out, `<dialog class="gallery" id="wrapped"`) != 1 || strings.Count(out, `data-save="`) != 24 {
+	if strings.Count(out, `<dialog class="gallery" id="mintmark"`) != 1 || strings.Count(out, `data-save="`) != 24 {
 		t.Error("the report lacks the gallery or its save buttons")
 	}
 }
 
 func TestGalleryLinksGIFOnlyForAnimatedCards(t *testing.T) {
 	d := testData(t, "en")
-	out := render(t, func(w io.Writer, d Data) error { return WrappedIndex(w, d, renderCards(t, d), []string{"gif"}) }, d)
+	out := render(t, func(w io.Writer, d Data) error { return MintmarkIndex(w, d, renderCards(t, d), []string{"gif"}) }, d)
 	if strings.Contains(out, "01-intro.gif") || !strings.Contains(out, `href="11-banknote.gif"`) {
 		t.Error("the gallery links to missing GIF files")
 	}

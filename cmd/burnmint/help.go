@@ -49,7 +49,7 @@ func overview(b *strings.Builder) {
 		}
 	}
 	writeOption(b, option{name: "format", short: "f", arg: "LIST"},
-		"Output format: table, json, or csv; for 'wrapped': png, jpeg, gif, svg, or html")
+		"Output format: table, json, or csv; for 'mintmark': png, jpeg, gif, svg, or html")
 	b.WriteString(`
 Costs are API-equivalent estimates. "~" marks a total that excludes models
 without a known price.
@@ -57,7 +57,7 @@ without a known price.
 Examples:
   burnmint                         the most recent session
   burnmint week                    the last 7 days
-  burnmint wrapped --open          shareable PNG cards
+  burnmint mintmark --open         shareable PNG cards
   burnmint report --open           detailed HTML report
 
 Run 'burnmint help COMMAND' for the flags of a command.
@@ -73,12 +73,12 @@ func optionHelp(o option, cmd command) string {
 		}
 		last := len(cmd.formats) - 1
 		text := fmt.Sprintf("Output format: %s, or %s (default %s)", strings.Join(cmd.formats[:last], ", "), cmd.formats[last], cmd.formats[0])
-		if cmd.name == "wrapped" {
+		if cmd.name == "mintmark" {
 			text += "; separate several with commas. gif covers the animated cards, and html is a gallery page. png, jpeg, and gif need Chrome, Edge, Chromium, or Brave"
 		}
 		return text
 	case "out":
-		if cmd.name == "wrapped" {
+		if cmd.name == "mintmark" {
 			return "Output directory (default " + defaultCardDir + ")"
 		}
 		return "Output file (default " + defaultReport + ")"

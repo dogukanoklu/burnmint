@@ -47,7 +47,7 @@
     <div><dt>{{.Text.CacheHit}}</dt><dd class="mint" id="hit">{{.HitRate}}</dd></div>
     <div id="recent" hidden><dt>{{.Text.Last24h}}</dt><dd><span class="mint" aria-hidden="true">↑</span> <span></span></dd></div>
   </dl>
-  <a class="open" href="#wrapped" data-card="0">{{.Gallery.T.Open}} <span aria-hidden="true">{{if .Locale.RTL}}←{{else}}→{{end}}</span></a>
+  <a class="open" href="#mintmark" data-card="0">{{.Gallery.T.Open}} <span aria-hidden="true">{{if .Locale.RTL}}←{{else}}→{{end}}</span></a>
 </div></section>
 
 <noscript><section><div class="rail"><p class="panel empty">{{.Text.NeedsScript}}</p></div></section></noscript>
@@ -179,7 +179,7 @@
   <h2 class="eyebrow">{{.Gallery.Title}}</h2>
   <div class="notes">
     {{- range .Notes}}
-    <a href="#wrapped" data-card="{{.Index}}"><img src="{{.Image}}" alt="{{.Title}}" width="{{.Width}}" height="{{.Height}}"></a>
+    <a href="#mintmark" data-card="{{.Index}}"><img src="{{.Image}}" alt="{{.Title}}" width="{{.Width}}" height="{{.Height}}"></a>
     {{- end}}
   </div>
   <p class="remark">{{.Text.CardScope}}</p>
@@ -188,7 +188,7 @@
 <footer><div class="rail">
   <p>{{.Text.EstimateNote}}{{if .Partial}} {{.Text.PartialNote}}{{end}}</p>
 </div></footer>
-<dialog class="gallery" id="wrapped" aria-label="{{.Gallery.Title}}">
+<dialog class="gallery" id="mintmark" aria-label="{{.Gallery.Title}}">
 {{template "gallery" .Gallery}}
 </dialog>
 <script type="application/json" id="data">{{.Data}}</script>

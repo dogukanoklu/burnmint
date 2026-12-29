@@ -71,7 +71,7 @@ func (d Data) badge(b persona.Badge) (badge, error) {
 	return badge{Icon: svg(icon), Name: text.Name, Description: text.Description}, nil
 }
 
-// title returns the heading of the wrapped cards, such as "2026 WRAPPED".
+// title returns the heading of the mintmark cards, such as "2026 MINTMARK".
 func (d Data) title() string {
 	years := "-"
 	if days := d.Summary.Days; len(days) > 0 {
@@ -81,7 +81,7 @@ func (d Data) title() string {
 			years += "–" + last
 		}
 	}
-	return fmt.Sprintf(d.Locale.Text.WrappedFormat, d.Locale.Isolate(years)) +
+	return fmt.Sprintf(d.Locale.Text.MintmarkFormat, d.Locale.Isolate(years)) +
 		" · " + d.Locale.Isolate(strings.ToUpper(d.source()))
 }
 

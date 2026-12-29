@@ -41,32 +41,32 @@ func TestParseArgs(t *testing.T) {
 
 func TestParseArgsErrors(t *testing.T) {
 	for args, want := range map[string]string{
-		"bogus":                "unknown command",
-		"sesions":              `did you mean "sessions"?`,
-		"all extra":            "unexpected argument",
-		"sessions --sort name": "must be date",
-		"sessions --limt 3":    `did you mean "--limit"?`,
-		"--since tomorrow":     "must be a date like",
-		"window --hours NaN":   "must be a number above 0",
-		"watch -i 0.1":         "must be between",
-		"watch --alert-cost 0": "must be a number above 0",
-		"tools -s abc":         `--session is not supported by "tools", only by latest`,
-		"all --hours 3":        "only by window",
-		"all --lang tr":        "only by wrapped, report",
-		"watch --json":         "--json is not supported",
-		"window --csv":         "--csv is not supported",
-		"all --json --csv":     "one format at a time",
-		"all -f png":           "want table, json, csv",
-		"report -f png":        "want html",
-		"wrapped -f bmp":       "want png, jpeg, gif, svg, html",
-		"wrapped --png":        "use --format png",
-		"wrapped -o card.svg":  "must name a directory",
-		"wrapped --theme neon": "must be original or burnmint",
-		"wrapped --lang xx":    "unsupported language",
-		"all --provider vim":   "want antigravity or claude",
-		"all --logs claude":    "must have the form NAME=DIR",
-		"all --logs vim=.":     "unknown tool",
-		"all --logs claude=no": "is not a directory",
+		"bogus":                 "unknown command",
+		"sesions":               `did you mean "sessions"?`,
+		"all extra":             "unexpected argument",
+		"sessions --sort name":  "must be date",
+		"sessions --limt 3":     `did you mean "--limit"?`,
+		"--since tomorrow":      "must be a date like",
+		"window --hours NaN":    "must be a number above 0",
+		"watch -i 0.1":          "must be between",
+		"watch --alert-cost 0":  "must be a number above 0",
+		"tools -s abc":          `--session is not supported by "tools", only by latest`,
+		"all --hours 3":         "only by window",
+		"all --lang tr":         "only by mintmark, report",
+		"watch --json":          "--json is not supported",
+		"window --csv":          "--csv is not supported",
+		"all --json --csv":      "one format at a time",
+		"all -f png":            "want table, json, csv",
+		"report -f png":         "want html",
+		"mintmark -f bmp":       "want png, jpeg, gif, svg, html",
+		"mintmark --png":        "use --format png",
+		"mintmark -o card.svg":  "must name a directory",
+		"mintmark --theme neon": "must be original or burnmint",
+		"mintmark --lang xx":    "unsupported language",
+		"all --provider vim":    "want antigravity or claude",
+		"all --logs claude":     "must have the form NAME=DIR",
+		"all --logs vim=.":      "unknown tool",
+		"all --logs claude=no":  "is not a directory",
 	} {
 		if _, err := parseArgs(strings.Fields(args)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("parseArgs(%q) error = %v, want it to contain %q", args, err, want)
@@ -79,10 +79,11 @@ func TestFormats(t *testing.T) {
 		"all":                        "table",
 		"all --csv":                  "csv",
 		"report":                     "html",
-		"wrapped":                    "png",
-		"wrapped -f JPG":             "jpeg",
-		"wrapped -f png,html,png":    "png,html",
-		"wrapped --format=svg":       "svg",
+		"mintmark":                   "png",
+		"wrapped":                    "png", // the former name
+		"mintmark -f JPG":            "jpeg",
+		"mintmark -f png,html,png":   "png,html",
+		"mintmark --format=svg":      "svg",
 		"sessions -f json --limit 1": "json",
 	} {
 		cfg, err := parseArgs(strings.Fields(args))
@@ -112,10 +113,11 @@ func TestParseSince(t *testing.T) {
 
 func TestHelpAndVersion(t *testing.T) {
 	for args, want := range map[string]string{
-		"help":          "wrapped",
-		"--help":        "wrapped",
-		"help wrapped":  "png, jpeg, gif, svg, or html",
-		"wrapped -h":    "png, jpeg, gif, svg, or html",
+		"help":          "mintmark",
+		"--help":        "mintmark",
+		"help mintmark": "png, jpeg, gif, svg, or html",
+		"help wrapped":  "burnmint mintmark [flags]",
+		"mintmark -h":   "png, jpeg, gif, svg, or html",
 		"help sessions": "--limit",
 		"version":       "burnmint",
 		"--version":     "burnmint",
@@ -193,7 +195,7 @@ func TestCommandsOnFixture(t *testing.T) {
 	}
 }
 
-func TestWrappedImages(t *testing.T) {
+func TestMintmarkImages(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -202,7 +204,7 @@ func TestWrappedImages(t *testing.T) {
 	}
 	t.Parallel()
 	dir := t.TempDir()
-	runFixture(t, "wrapped -f png,jpeg,gif -o "+dir) // fails unless all images have the right size
+	runFixture(t, "mintmark -f png,jpeg,gif -o "+dir) // fails unless all images have the right size
 	for pattern, want := range map[string]int{"*.png": 12, "*.jpeg": 12, "*.gif": 2} {
 		images, err := filepath.Glob(filepath.Join(dir, pattern))
 		if err != nil || len(images) != want {
@@ -226,7 +228,7 @@ func TestWrappedImages(t *testing.T) {
 func TestReportFiles(t *testing.T) {
 	dir := t.TempDir()
 	cards := filepath.Join(dir, "new", "cards")
-	runFixture(t, "wrapped -f svg,html --lang tr --out "+cards)
+	runFixture(t, "mintmark -f svg,html --lang tr --out "+cards)
 	report := filepath.Join(dir, "report.html")
 	runFixture(t, "report --lang ckb -o "+report)
 
@@ -245,16 +247,16 @@ func TestReportFiles(t *testing.T) {
 	}
 }
 
-func TestWrappedWithoutBrowser(t *testing.T) {
+func TestMintmarkWithoutBrowser(t *testing.T) {
 	for _, name := range []string{"PATH", "ProgramFiles", "ProgramFiles(x86)", "LocalAppData", "HOME"} {
 		t.Setenv(name, "")
 	}
 	if path, err := findBrowser(); err == nil {
 		t.Skipf("found %s in a fixed location", path)
 	}
-	wrapped := func(args ...string) (dir, warnings string, err error) {
+	mintmark := func(args ...string) (dir, warnings string, err error) {
 		dir = filepath.Join(t.TempDir(), "cards")
-		cfg, err := parseArgs(append([]string{"wrapped", "-o", dir}, args...))
+		cfg, err := parseArgs(append([]string{"mintmark", "-o", dir}, args...))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -265,7 +267,7 @@ func TestWrappedWithoutBrowser(t *testing.T) {
 		return dir, stderr.String(), err
 	}
 
-	dir, warnings, err := wrapped()
+	dir, warnings, err := mintmark()
 	if err != nil || !strings.Contains(warnings, "writing SVG files instead") {
 		t.Errorf("default format: error %v, warnings %q; want a note about SVG", err, warnings)
 	}
@@ -273,7 +275,7 @@ func TestWrappedWithoutBrowser(t *testing.T) {
 		t.Errorf("default format: %d SVG files, want 12", len(files))
 	}
 
-	dir, _, err = wrapped("-f", "png")
+	dir, _, err = mintmark("-f", "png")
 	if err == nil || !strings.Contains(err.Error(), "--format svg") {
 		t.Errorf("-f png: error %v, want a hint about --format svg", err)
 	}
@@ -431,7 +433,7 @@ func TestProjectFallbackWarns(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Chdir(t.TempDir()) // a directory without sessions
-	cfg, err := parseArgs([]string{"wrapped", "-p", "-f", "svg", "-o", "cards"})
+	cfg, err := parseArgs([]string{"mintmark", "-p", "-f", "svg", "-o", "cards"})
 	if err != nil {
 		t.Fatal(err)
 	}

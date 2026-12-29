@@ -1,6 +1,6 @@
 package i18n
 
-// CardText holds the texts of the wrapped cards.
+// CardText holds the texts of the mintmark cards.
 type CardText struct {
 	MintName, Others string
 
@@ -90,7 +90,7 @@ var englishCards = CardText{
 	CityNote:           "Each building is as tall as the tokens it burned.",
 	NoteLegal:          "Not legal tender anywhere. Except in the cache.",
 	Surcharge:          "Surcharge", CacheSurcharge: "Cache surcharge",
-	Open:     "Open your Wrapped",
+	Open:     "Open your MintMark",
 	Close:    "Close",
 	Previous: "Previous card", Next: "Next card",
 }

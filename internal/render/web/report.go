@@ -55,7 +55,7 @@ type reportBadge struct {
 	Earned bool
 }
 
-// reportNote is a banknote that leads to the wrapped cards.
+// reportNote is a banknote that leads to the mintmark cards.
 type reportNote struct {
 	Card
 	Index int
@@ -110,7 +110,7 @@ const (
 // ReportHTML writes the detailed report.
 func ReportHTML(w io.Writer, d Data) error {
 	l, text, sum := d.Locale, d.Locale.Text, d.Summary
-	cards, err := WrappedCards(d)
+	cards, err := MintmarkCards(d)
 	if err != nil {
 		return err
 	}

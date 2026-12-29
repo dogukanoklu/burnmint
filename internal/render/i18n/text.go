@@ -16,8 +16,8 @@ type BadgeText struct {
 // Text holds the labels of one language. Labels ending in "Format" contain one
 // %s verb.
 type Text struct {
-	WrappedFormat string // %s is the year or range of years
-	ReportTitle   string
+	MintmarkFormat string // %s is the year or range of years
+	ReportTitle    string
 
 	TokensBurned   string
 	APICost        string
@@ -121,7 +121,7 @@ var english = &Locale{
 	},
 	weekdays: [7]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
 	Text: Text{
-		WrappedFormat:   "%s WRAPPED",
+		MintmarkFormat:  "%s MINTMARK",
 		ReportTitle:     "Usage report",
 		TokensBurned:    "tokens burned",
 		APICost:         "API-equivalent cost",
@@ -219,7 +219,7 @@ var turkish = &Locale{
 	},
 	weekdays: [7]string{"Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"},
 	Text: Text{
-		WrappedFormat:   "%s ÖZETİ",
+		MintmarkFormat:  "%s ÖZETİ",
 		ReportTitle:     "Kullanım raporu",
 		TokensBurned:    "yakılan token",
 		APICost:         "API karşılığı maliyet",
@@ -325,7 +325,7 @@ var kurmanji = &Locale{
 	},
 	weekdays: [7]string{"Yek", "Duş", "Sêş", "Çar", "Pên", "În", "Şem"},
 	Text: Text{
-		WrappedFormat:   "KURTEYA %s",
+		MintmarkFormat:  "KURTEYA %s",
 		ReportTitle:     "Rapora bikaranînê",
 		TokensBurned:    "tokenên şewitî",
 		APICost:         "mesref li gorî API'yê",
@@ -431,7 +431,7 @@ var sorani = &Locale{
 	},
 	weekdays: [7]string{"یەکشەممە", "دووشەممە", "سێشەممە", "چوارشەممە", "پێنجشەممە", "هەینی", "شەممە"},
 	Text: Text{
-		WrappedFormat:   "پوختەی %s",
+		MintmarkFormat:  "پوختەی %s",
 		ReportTitle:     "ڕاپۆرتی بەکارهێنان",
 		TokensBurned:    "تۆکنی سووتاو",
 		APICost:         "تێچوو بەپێی نرخی API",

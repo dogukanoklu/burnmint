@@ -70,8 +70,8 @@ func (a *app) run(ctx context.Context) error {
 		return a.showDays("all time", time.Time{})
 	case "watch":
 		return a.watch(ctx)
-	case "wrapped":
-		return a.writeWrapped(ctx, now)
+	case "mintmark":
+		return a.writeMintmark(ctx, now)
 	case "report":
 		return a.writeReport(now)
 	default:

@@ -20,7 +20,7 @@ import (
 	"burnmint/internal/render/i18n"
 )
 
-// Card is one rendered card of the wrapped set.
+// Card is one rendered card of the mintmark set.
 type Card struct {
 	Name          string // file name without an extension
 	Title         string
@@ -107,9 +107,9 @@ type meter struct {
 
 type arc struct{ Length, Offset float64 }
 
-// WrappedCards renders the set of shareable cards. The cards name projects by
+// MintmarkCards renders the set of shareable cards. The cards name projects by
 // their folder, but never show paths.
-func WrappedCards(d Data) ([]Card, error) {
+func MintmarkCards(d Data) ([]Card, error) {
 	view, err := newCardView(d)
 	if err != nil {
 		return nil, err
@@ -180,10 +180,10 @@ func (d Data) gallery(cards []Card, formats []string) gallery {
 	return g
 }
 
-// WrappedIndex writes a page to browse the cards. Formats lists the file types
+// MintmarkIndex writes a page to browse the cards. Formats lists the file types
 // of the cards that exist next to the page and can be opened from it. GIF
 // files exist only for animated cards.
-func WrappedIndex(w io.Writer, d Data, cards []Card, formats []string) error {
+func MintmarkIndex(w io.Writer, d Data, cards []Card, formats []string) error {
 	style, err := asset("gallery.css")
 	if err != nil {
 		return err
@@ -192,7 +192,7 @@ func WrappedIndex(w io.Writer, d Data, cards []Card, formats []string) error {
 	if err != nil {
 		return err
 	}
-	return execute(w, "wrapped.html.tmpl", struct {
+	return execute(w, "mintmark.html.tmpl", struct {
 		gallery
 		Favicon template.URL
 		Style   template.CSS

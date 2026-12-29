@@ -22,7 +22,7 @@ import (
 
 // Default output paths.
 const (
-	defaultCardDir = "burnmint-wrapped"
+	defaultCardDir = "burnmint-mintmark"
 	defaultReport  = "burnmint-report.html"
 )
 
@@ -32,14 +32,14 @@ type outputFile struct {
 	data []byte
 }
 
-// writeWrapped writes the cards in all requested formats. The HTML format is a
+// writeMintmark writes the cards in all requested formats. The HTML format is a
 // page that shows all cards.
-func (a *app) writeWrapped(ctx context.Context, now time.Time) error {
+func (a *app) writeMintmark(ctx context.Context, now time.Time) error {
 	data, err := a.webData(now)
 	if err != nil {
 		return err
 	}
-	cards, err := web.WrappedCards(data)
+	cards, err := web.MintmarkCards(data)
 	if err != nil {
 		return err
 	}
@@ -88,7 +88,7 @@ func (a *app) writeWrapped(ctx context.Context, now time.Time) error {
 	}
 	if a.wants(formatHTML) {
 		var page bytes.Buffer
-		if err := web.WrappedIndex(&page, data, cards, links); err != nil {
+		if err := web.MintmarkIndex(&page, data, cards, links); err != nil {
 			return err
 		}
 		target = filepath.Join(dir, "index.html")

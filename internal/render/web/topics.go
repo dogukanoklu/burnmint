@@ -12,11 +12,11 @@ import (
 )
 
 const (
-	maxTopics      = 4  // topics on the wrapped cards, including "others"
+	maxTopics      = 4  // topics on the mintmark cards, including "others"
 	maxTopicLength = 20 // characters of a topic name
 )
 
-// topic is a project on the wrapped cards. The last topic may combine all
+// topic is a project on the mintmark cards. The last topic may combine all
 // projects that have no topic of their own.
 type topic struct {
 	Name string

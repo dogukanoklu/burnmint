@@ -5,6 +5,7 @@
 
 # Generated reports, cards, and exports. They contain project names, and JSON
 # and CSV files even full paths.
+/burnmint-mintmark*
 /burnmint-wrapped*
 /wrapped-out/
 /cards/

@@ -1,4 +1,4 @@
-// Package persona assigns deterministic Wrapped badges to a usage period.
+// Package persona assigns deterministic Mintmark badges to a usage period.
 package persona
 
 import "burnmint/internal/analytics"

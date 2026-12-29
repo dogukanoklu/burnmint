@@ -94,5 +94,5 @@
     });
   }
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
-  if (location.hash === '#wrapped') open(0);
+  if (location.hash === '#mintmark') open(0);
 })();

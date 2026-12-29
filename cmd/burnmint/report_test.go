@@ -224,7 +224,7 @@ try {
   out.misses = text('#context-stats dd')[3];
 
   out.filters = {};
-  for (const hash of ['#provider=toString', '#from=2026-02-31&to=x', '#project=nope&model=nope', '#provider=claude&project=%2Fdev%2Ftide', '#provider=antigravity&project=%2Fdev%2Ftide', '#wrapped', '#']) {
+  for (const hash of ['#provider=toString', '#from=2026-02-31&to=x', '#project=nope&model=nope', '#provider=claude&project=%2Fdev%2Ftide', '#provider=antigravity&project=%2Fdev%2Ftide', '#mintmark', '#']) {
     visit(hash);
     out.filters[hash] = filters();
   }
@@ -310,7 +310,7 @@ func TestReportPage(t *testing.T) {
 					"#provider=toString": "||||", "#from=2026-02-31&to=x": "||||", "#project=nope&model=nope": "||||",
 					"#provider=claude&project=%2Fdev%2Ftide":      "claude|||| active",
 					"#provider=antigravity&project=%2Fdev%2Ftide": "antigravity|/dev/tide||| active",
-					"#wrapped": "antigravity|/dev/tide||| active", "#": "||||",
+					"#mintmark": "antigravity|/dev/tide||| active", "#": "||||",
 				},
 				"hashless": number(d.Summary.Usage.Total()), "clicked": []string{"|/dev/app||| active", "true", "#project=/dev/app"},
 				"switched": "antigravity|||| active", "released": "||||", "found": number(1), "detail": []string{hostile, hostile},

@@ -95,14 +95,17 @@ var commands = []command{
 		[]string{"burnmint week --model opus -f json"}},
 	{"all", "Show daily usage for all recorded sessions", groupPeriods, listFormats,
 		[]string{"burnmint all --since 2026-12-01"}},
-	{"wrapped", "Write a set of shareable cards as images", groupShare,
+	{"mintmark", "Write a set of shareable cards as images", groupShare,
 		[]string{formatPNG, formatJPEG, formatGIF, formatSVG, formatHTML},
-		[]string{"burnmint wrapped --open", "burnmint wrapped -f gif", "burnmint wrapped -f jpeg --lang tr", "burnmint wrapped -f png,html -o cards"}},
+		[]string{"burnmint mintmark --open", "burnmint mintmark -f gif", "burnmint mintmark -f jpeg --lang tr", "burnmint mintmark -f png,html -o cards"}},
 	{"report", "Write a detailed HTML report", groupShare, []string{formatHTML},
 		[]string{"burnmint report --open", "burnmint report --provider antigravity", "burnmint report --since 30d -o december.html"}},
-	{"help", "Show help for burnmint or a command", groupOther, nil, []string{"burnmint help wrapped"}},
+	{"help", "Show help for burnmint or a command", groupOther, nil, []string{"burnmint help mintmark"}},
 	{"version", "Show the version", groupOther, nil, nil},
 }
+
+// aliases maps former command names to their current ones.
+var aliases = map[string]string{"wrapped": "mintmark"}
 
 func commandNames() []string {
 	names := make([]string, len(commands))
@@ -134,7 +137,7 @@ func (o option) appliesTo(command string) bool {
 }
 
 var (
-	fileCommands = []string{"wrapped", "report"}
+	fileCommands = []string{"mintmark", "report"}
 	dataCommands = []string{"latest", "sessions", "projects", "tools", "window", "today", "week", "all"}
 	csvCommands  = []string{"sessions", "projects", "tools", "today", "week", "all"}
 )
@@ -389,6 +392,9 @@ func parseArgs(args []string) (config, error) {
 	}
 	if len(positional) == 1 {
 		cfg.command = positional[0]
+		if name, ok := aliases[cfg.command]; ok {
+			cfg.command = name
+		}
 	} else if !cfg.help {
 		cfg.command = "latest"
 	}
@@ -417,8 +423,8 @@ func parseArgs(args []string) (config, error) {
 	if err := cfg.setFormats(cmd); err != nil {
 		return config{}, err
 	}
-	if cmd.name == "wrapped" && slices.Contains([]string{".svg", ".png", ".jpg", ".jpeg", ".gif", ".html"}, strings.ToLower(filepath.Ext(cfg.out))) {
-		return config{}, errors.New(`--out must name a directory for "wrapped"; choose the file type with --format`)
+	if cmd.name == "mintmark" && slices.Contains([]string{".svg", ".png", ".jpg", ".jpeg", ".gif", ".html"}, strings.ToLower(filepath.Ext(cfg.out))) {
+		return config{}, errors.New(`--out must name a directory for "mintmark"; choose the file type with --format`)
 	}
 	return cfg, nil
 }
@@ -445,7 +451,7 @@ func (c *config) setFormats(cmd command) error {
 			formats = append(formats, f)
 		}
 	}
-	if len(formats) > 1 && cmd.name != "wrapped" {
+	if len(formats) > 1 && cmd.name != "mintmark" {
 		return fmt.Errorf("%q writes one format at a time", cmd.name)
 	}
 	c.formats = formats
