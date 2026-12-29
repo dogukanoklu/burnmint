@@ -174,9 +174,9 @@ func TestTranslationsMatchEnglish(t *testing.T) {
 // are loanwords and names.
 func TestTranslationsAreNotEnglish(t *testing.T) {
 	same := map[string][]string{
-		"tr":  {"Model"},
-		"kmr": {"Model", "Cards.CacheWord"},
-		"ckb": {"Cards.RecordLabel"},
+		"tr":  {"Model", "Cards.Name"},
+		"kmr": {"Model", "Cards.CacheWord", "Cards.Name"},
+		"ckb": {"Cards.RecordLabel", "Cards.Name"},
 	}
 	source := texts(english)
 	for _, l := range locales[1:] {

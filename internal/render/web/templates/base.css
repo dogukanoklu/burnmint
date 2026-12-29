@@ -1,0 +1,49 @@
+/* Tokens and controls shared by the report and the gallery. */
+:root {
+  --bg: #0a0a0b; --surface: #0F0F12; --raised: #1b1c20; --border: #1f2421; --border-strong: #333a36;
+  --mint: #4ADE80; --mint-dim: #2D4E2F; --amber: #FBBF24; --danger: #EF4444;
+  --text: #F3F4F6; --muted: #9CA3AF;
+  --hover: rgb(243 244 246 / 4%);
+  --card: 12px; --inner: 8px; --control: 6px; --pill: 9999px; /* corner radii */
+  --ease: 150ms ease;
+  --sans: Inter, system-ui, 'Segoe UI', 'Noto Sans Arabic', sans-serif;
+  --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+button { padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+::selection { background: var(--mint-dim); }
+.brand svg { display: block; width: 156px; height: auto; }
+.icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[dir="rtl"] .icon.flip { transform: scaleX(-1); }
+
+.control {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; font: 500 13px var(--sans); color: var(--text); white-space: nowrap; text-decoration: none;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--control); transition: background var(--ease), border-color var(--ease), color var(--ease), opacity var(--ease);
+}
+.control .icon { color: var(--muted); transition: color var(--ease); }
+:is(button, a).control:hover:not(:disabled), .control[aria-expanded="true"] { background: var(--raised); border-color: var(--border-strong); }
+:is(button, a).control:hover:not(:disabled) .icon { color: var(--text); }
+:is(button, a).control:active:not(:disabled) { background: var(--border); }
+.control:disabled { opacity: .35; }
+.control.square { justify-content: center; width: 32px; padding: 0; }
+.control.plain { background: none; border-color: transparent; }
+
+/* The options sit 2px inside of the border, so their corners are rounder by less. */
+.segments { display: inline-flex; gap: 2px; height: 32px; padding: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--control); }
+.segments :is(button, a) {
+  padding: 0 10px; color: var(--muted); font: 500 13px/26px var(--sans); white-space: nowrap; text-decoration: none;
+  border-radius: calc(var(--control) - 3px); transition: background var(--ease), color var(--ease);
+}
+.segments :is(button, a):hover { color: var(--text); background: var(--hover); }
+.segments :is(button, a):active { background: var(--border); }
+.segments [aria-pressed="true"] { color: var(--text); background: var(--raised); box-shadow: 0 0 0 1px var(--border-strong); }
+.segments :focus-visible { outline-offset: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

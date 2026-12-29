@@ -363,11 +363,16 @@ func TestBanknote(t *testing.T) {
 
 func TestReportOpensGallery(t *testing.T) {
 	out := render(t, ReportHTML, testData(t, "en"))
-	if n := strings.Count(out, `href="#mintmark"`); n != 3 { // the button and both banknotes
-		t.Errorf("%d links to the gallery, want 3", n)
+	header, main, _ := strings.Cut(out, "<main")
+	main, _, _ = strings.Cut(main, "</main>")
+	if !strings.Contains(header, `id="share" data-card="8"`) { // the card for sharing
+		t.Error("the header lacks the button that opens the gallery")
 	}
-	if strings.Count(out, `<dialog class="gallery" id="mintmark"`) != 1 || strings.Count(out, `data-save="`) != 28 {
-		t.Error("the report lacks the gallery or its save buttons")
+	if strings.Contains(main, "data:image") || strings.Contains(main, "data-card") {
+		t.Error("the dashboard shows mintmark cards outside of the dialog")
+	}
+	if strings.Count(out, `<dialog class="gallery" id="mintmark"`) != 1 || strings.Count(out, `data-save="`) != 28 || strings.Count(out, `data-copy="`) != 2 {
+		t.Error("the report lacks the gallery or its buttons")
 	}
 }
 

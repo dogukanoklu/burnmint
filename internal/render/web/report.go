@@ -40,7 +40,6 @@ type reportView struct {
 	Data     reportData
 
 	Gallery gallery
-	Notes   []reportNote
 }
 
 // preset is a period that ends today.
@@ -54,15 +53,6 @@ type reportBadge struct {
 	ID     persona.Badge
 	Earned bool
 }
-
-// reportNote is a banknote that leads to the mintmark cards.
-type reportNote struct {
-	Card
-	Index int
-}
-
-// Heading formats a section label.
-func (v reportView) Heading(text string) string { return v.Locale.Upper(text) }
 
 // reportData is read by the script of the report. Times are minutes since 1970
 // on the local clock, so that the script needs no time zone.
@@ -114,17 +104,13 @@ func ReportHTML(w io.Writer, d Data) error {
 	if err != nil {
 		return err
 	}
-	var style, script string
-	for _, name := range []string{"report", "gallery"} {
-		css, err := asset(name + ".css")
-		if err != nil {
-			return err
-		}
-		js, err := asset(name + ".js")
-		if err != nil {
-			return err
-		}
-		style, script = style+css, script+js
+	style, err := assets("base.css", "report.css", "gallery.css")
+	if err != nil {
+		return err
+	}
+	script, err := assets("controls.js", "report.js", "gallery.js")
+	if err != nil {
+		return err
 	}
 	var titles []string
 	for _, p := range d.Providers {
@@ -152,6 +138,7 @@ func ReportHTML(w io.Writer, d Data) error {
 		Data:    d.reportData(),
 		Gallery: d.gallery(cards, nil),
 	}
+	view.Gallery.Note = text.CardScope
 	for _, days := range []int{7, 30, 90} {
 		view.Presets = append(view.Presets, preset{days, l.Count(days, text.Day)})
 	}
@@ -170,11 +157,6 @@ func ReportHTML(w io.Writer, d Data) error {
 			return err
 		}
 		view.Badges = append(view.Badges, reportBadge{b, id, slices.Contains(earned, id)})
-	}
-	for i, c := range cards {
-		if c.Animated {
-			view.Notes = append(view.Notes, reportNote{c, i})
-		}
 	}
 	return execute(w, "report.html.tmpl", view)
 }

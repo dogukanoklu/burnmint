@@ -83,6 +83,8 @@ type Text struct {
 	From            string
 	To              string
 	Reset           string
+	PreviousMonth   string
+	NextMonth       string
 	NoMatches       string
 	Comparison      string
 	CostPerMillion  string
@@ -181,6 +183,8 @@ var english = &Locale{
 		From:            "From",
 		To:              "To",
 		Reset:           "Reset filters",
+		PreviousMonth:   "Previous month",
+		NextMonth:       "Next month",
 		NoMatches:       "No usage matches these filters.",
 		Comparison:      "Sources compared",
 		CostPerMillion:  "cost per 1M tokens",
@@ -279,6 +283,8 @@ var turkish = &Locale{
 		From:            "Başlangıç",
 		To:              "Bitiş",
 		Reset:           "Filtreleri sıfırla",
+		PreviousMonth:   "Önceki ay",
+		NextMonth:       "Sonraki ay",
 		NoMatches:       "Bu filtrelerle eşleşen kullanım yok.",
 		Comparison:      "Kaynak karşılaştırması",
 		CostPerMillion:  "1 milyon token başına maliyet",
@@ -385,6 +391,8 @@ var kurmanji = &Locale{
 		From:            "Destpêk",
 		To:              "Dawî",
 		Reset:           "Parzûnan rake",
+		PreviousMonth:   "Meha berê",
+		NextMonth:       "Meha dahatî",
 		NoMatches:       "Tu bikaranîn li van parzûnan nayê.",
 		Comparison:      "Berawirdkirina çavkaniyan",
 		CostPerMillion:  "mesref ji bo 1M token",
@@ -491,6 +499,8 @@ var sorani = &Locale{
 		From:            "دەستپێک",
 		To:              "کۆتایی",
 		Reset:           "پاڵاوتنەکان لابە",
+		PreviousMonth:   "مانگی پێشوو",
+		NextMonth:       "مانگی داهاتوو",
 		NoMatches:       "هیچ بەکارهێنانێک لەگەڵ ئەم پاڵاوتنانە ناگونجێت.",
 		Comparison:      "بەراوردی سەرچاوەکان",
 		CostPerMillion:  "تێچوو بۆ \u20661M\u2069 تۆکن",

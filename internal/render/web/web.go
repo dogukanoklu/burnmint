@@ -108,13 +108,17 @@ func favicon() template.URL {
 	return template.URL("data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(brand.Mark)))
 }
 
-// asset returns an embedded stylesheet or script.
-func asset(name string) (string, error) {
-	data, err := templateFiles.ReadFile("templates/" + name)
-	if err != nil {
-		return "", fmt.Errorf("load report asset: %w", err)
+// assets joins embedded stylesheets or scripts in the given order.
+func assets(names ...string) (string, error) {
+	var joined strings.Builder
+	for _, name := range names {
+		data, err := templateFiles.ReadFile("templates/" + name)
+		if err != nil {
+			return "", fmt.Errorf("load report asset: %w", err)
+		}
+		joined.Write(data)
 	}
-	return string(data), nil
+	return joined.String(), nil
 }
 
 func execute(w io.Writer, name string, data any) error {

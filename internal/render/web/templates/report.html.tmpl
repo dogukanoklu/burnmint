@@ -9,75 +9,91 @@
 <style>
 {{.Style}}
 </style>
-<noscript><style>.controls, .open { display: none; }</style></noscript>
+<noscript><style>.controls, .share { display: none; }</style></noscript>
 </head>
 <body>
-<header class="bar"><div class="rail">
+<header class="bar"><div class="page">
   <div class="brand" dir="ltr">{{.Wordmark}}</div>
-  <p class="mono muted">{{printf .Text.GeneratedFormat .Generated}}</p>
+  <p class="generated">{{printf .Text.GeneratedFormat .Generated}}</p>
+  <button type="button" class="control share" id="share" data-card="{{.Gallery.ShareIndex}}" aria-haspopup="dialog" data-tip="{{.Gallery.T.Open}}">{{template "icon-share"}}{{.Gallery.T.Name}}</button>
 </div></header>
-<form class="controls" id="controls"><div class="rail">
+<form class="controls" id="controls"><div class="page">
+  {{- if gt (len .Providers) 1}}
   <div class="segments" role="group" aria-label="{{.Text.Source}}">
     <button type="button" data-provider="" aria-pressed="true">{{.Text.All}}</button>
     {{- range .Providers}}
     <button type="button" data-provider="{{.Name}}" aria-pressed="false">{{.Title}}</button>
     {{- end}}
   </div>
+  {{- end}}
   <div class="segments" role="group" aria-label="{{.Text.Period}}">
     <button type="button" data-days="0" aria-pressed="true">{{.Text.All}}</button>
     {{- range .Presets}}
     <button type="button" data-days="{{.Days}}" aria-pressed="false">{{.Label}}</button>
     {{- end}}
   </div>
-  <div class="range">
-    <input type="date" id="from" aria-label="{{.Text.From}}" title="{{.Text.From}}"><span aria-hidden="true">–</span><input type="date" id="to" aria-label="{{.Text.To}}" title="{{.Text.To}}">
+  <button type="button" class="control dropdown" id="range" aria-haspopup="dialog" aria-expanded="false">{{template "icon-calendar"}}<span class="value-label">{{.Period}}</span>{{template "icon-chevron"}}</button>
+  <div class="popover calendar-popover" id="range-popover" popover role="dialog" aria-label="{{.Text.Period}}">
+    <div class="calendar-inputs">
+      <label>{{.Text.From}}<input class="control" id="from" type="text" dir="ltr" maxlength="10" autocomplete="off" spellcheck="false"></label>
+      <label>{{.Text.To}}<input class="control" id="to" type="text" dir="ltr" maxlength="10" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="calendar-title">
+      <button type="button" class="control square plain" data-step="-1" aria-label="{{.Text.PreviousMonth}}">{{template "icon-previous"}}</button>
+      <span id="month-title" aria-live="polite"></span>
+      <button type="button" class="control square plain" data-step="1" aria-label="{{.Text.NextMonth}}">{{template "icon-next"}}</button>
+    </div>
+    <div class="month" id="month" role="group" aria-labelledby="month-title"></div>
   </div>
-  <select id="project" aria-label="{{.Text.Project}}"><option value="">{{.Text.AllProjects}}</option></select>
-  <select id="model" aria-label="{{.Text.Model}}"><option value="">{{.Text.AllModels}}</option></select>
-  <button class="reset" type="reset" id="reset" hidden>{{.Text.Reset}}</button>
+  <button type="button" class="control dropdown menu-button" id="project" value="" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="project-menu" aria-label="{{.Text.Project}}">{{template "icon-folder"}}<span class="value-label">{{.Text.AllProjects}}</span>{{template "icon-chevron"}}</button>
+  <div class="popover menu" id="project-menu" popover role="listbox" aria-label="{{.Text.Project}}"></div>
+  <button type="button" class="control dropdown menu-button" id="model" value="" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="model-menu" aria-label="{{.Text.Model}}">{{template "icon-model"}}<span class="value-label">{{.Text.AllModels}}</span>{{template "icon-chevron"}}</button>
+  <div class="popover menu" id="model-menu" popover role="listbox" aria-label="{{.Text.Model}}"></div>
+  <button class="control plain" type="reset" id="reset" hidden>{{template "icon-close"}}{{.Text.Reset}}</button>
 </div></form>
-<main>
-<section class="hero"><div class="rail">
-  <h1 class="pill"><span class="dot" aria-hidden="true"></span><span>{{.Heading .Text.ReportTitle}} · <bdi id="source">{{.Source}}</bdi></span></h1>
-  <p class="total" id="total">{{.Total}}</p>
-  <p class="caption"><span>{{.Text.TokensBurned}} <span class="mono mint" id="period">{{.Period}}</span></span></p>
-  <dl class="chips">
+<main class="page">
+<section class="summary panel headline">
+  <div class="total-block">
+    <h1><span class="dot" aria-hidden="true"></span><span>{{.Text.ReportTitle}} · <bdi id="source">{{.Source}}</bdi></span></h1>
+    <p class="total" id="total">{{.Total}}</p>
+    <p class="caption">{{.Text.TokensBurned}} · <span class="mono" id="period">{{.Period}}</span></p>
+  </div>
+  <dl class="kpis">
     <div><dt>{{.Text.APICost}}</dt><dd class="amber" id="cost">{{.Cost}}</dd></div>
     <div><dt id="saved-label">{{.SavedLabel}}</dt><dd class="{{.SavedClass}}" id="saved">{{.Saved}}</dd></div>
     <div><dt>{{.Text.CacheHit}}</dt><dd class="mint" id="hit">{{.HitRate}}</dd></div>
-    <div id="recent" hidden><dt>{{.Text.Last24h}}</dt><dd><span class="mint" aria-hidden="true">↑</span> <span></span></dd></div>
+    <div id="recent" hidden><dt>{{.Text.Last24h}}</dt><dd></dd></div>
   </dl>
-  <a class="open" href="#mintmark" data-card="0">{{.Gallery.T.Open}} <span aria-hidden="true">{{if .Locale.RTL}}←{{else}}→{{end}}</span></a>
-</div></section>
+</section>
 
-<noscript><section><div class="rail"><p class="panel empty">{{.Text.NeedsScript}}</p></div></section></noscript>
-<section id="no-matches" hidden><div class="rail"><p class="panel empty">{{.Text.NoMatches}}</p></div></section>
+<noscript><section><p class="panel empty">{{.Text.NeedsScript}}</p></section></noscript>
+<section id="no-matches" hidden><p class="panel empty">{{.Text.NoMatches}}</p></section>
 
 <div id="analysis" hidden>
 {{- if gt (len .Providers) 1}}
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Heading .Text.Comparison}}</h2>
+<section>
+  <h2>{{.Text.Comparison}}</h2>
   <div class="sources" id="comparison"></div>
-</div></section>
+</section>
 {{- end}}
 
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Heading .Text.Overview}}</h2>
-  <div class="panel dashboard">
-    <div class="cell third">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h4l2 2h6v7H2z"/></svg>{{.Text.Largest}}</h3>
+<section>
+  <h2>{{.Text.Overview}}</h2>
+  <div class="dashboard">
+    <div class="panel third">
+      <h3>{{template "icon-folder"}}{{.Text.Largest}}</h3>
       <ul class="tracks" id="projects"></ul>
     </div>
-    <div class="cell rest">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h3l2-5 4 10 2-5h3"/></svg>{{.Text.Activity}}</h3>
+    <div class="panel rest">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h3l2-5 4 10 2-5h3"/></svg>{{.Text.Activity}}</h3>
       <dl class="stats" id="activity"></dl>
       <div class="body">
         <div class="scroll recent" id="calendar"></div>
         <p class="legend"><span>{{.Text.Less}}</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>{{.Text.More}}</span></p>
       </div>
     </div>
-    <div class="cell full">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V8M6 14V3M10 14V6M14 14V10"/></svg><span id="usage-title">{{.Text.DailyUsage}}</span>
+    <div class="panel full">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V8M6 14V3M10 14V6M14 14V10"/></svg><span id="usage-title">{{.Text.DailyUsage}}</span>
         <span class="tools">
           <span class="segments" role="group" aria-label="{{.Text.DailyUsage}}">
             <button type="button" data-metric="tokens" aria-pressed="true">{{.Text.Tokens}}</button>
@@ -95,100 +111,90 @@
         <div class="scroll wide recent" id="usage"></div>
         <p class="legend series" id="usage-legend"></p>
         <details>
-          <summary>{{.Text.ShowTable}}</summary>
-          <div class="scroll" id="usage-table"></div>
+          <summary class="control plain">{{template "icon-chevron"}}{{.Text.ShowTable}}</summary>
+          <div class="table" id="usage-table"></div>
         </details>
       </div>
     </div>
-    <div class="cell half">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5.5 3.2v6.6L8 14.5l-5.5-3.2V4.7zM2.5 4.7L8 8l5.5-3.3M8 8v6.5"/></svg>{{.Text.Models}}</h3>
+    <div class="panel half">
+      <h3>{{template "icon-model"}}{{.Text.Models}}</h3>
       <ul class="tracks" id="models"></ul>
     </div>
-    <div class="cell half">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4L6 8l-3.5 4M8 12.5h5.5"/></svg>{{.Text.Tools}}</h3>
+    <div class="panel half">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4L6 8l-3.5 4M8 12.5h5.5"/></svg>{{.Text.Tools}}</h3>
       <ul class="tracks" id="tools"></ul>
     </div>
-    <div class="cell full">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>{{.Text.ProjectTrend}}</h3>
+    <div class="panel full">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>{{.Text.ProjectTrend}}</h3>
       <div class="body scroll wide recent" id="trend"></div>
     </div>
-    <div class="cell full">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>{{.Text.HourlyActivity}}</h3>
+    <div class="panel full">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>{{.Text.HourlyActivity}}</h3>
       <div class="body scroll wide" id="hours"></div>
     </div>
   </div>
-</div></section>
+</section>
 
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Heading .Text.CacheContext}}</h2>
-  <div class="panel dashboard">
-    <div class="cell half">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8z"/></svg>{{.Text.TokenMix}}</h3>
+<section>
+  <h2>{{.Text.CacheContext}}</h2>
+  <div class="dashboard">
+    <div class="panel half">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8z"/></svg>{{.Text.TokenMix}}</h3>
       <div class="body" id="mix"></div>
     </div>
-    <div class="cell half">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12l4-4 3 2 5-6"/></svg>{{.Text.CacheTrend}}</h3>
+    <div class="panel half">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12l4-4 3 2 5-6"/></svg>{{.Text.CacheTrend}}</h3>
       <div class="body scroll" id="cache-trend"></div>
     </div>
-    <div class="cell half">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V10M6 14V4M10 14V7M14 14V12"/></svg>{{.Text.ContextSizes}}</h3>
+    <div class="panel half">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14V10M6 14V4M10 14V7M14 14V12"/></svg>{{.Text.ContextSizes}}</h3>
       <dl class="stats" id="context-stats"></dl>
       <div class="body scroll" id="context-sizes"></div>
     </div>
-    <div class="cell half">
-      <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h9M2 12h5"/></svg>{{.Text.LargestContexts}}</h3>
+    <div class="panel half">
+      <h3><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h9M2 12h5"/></svg>{{.Text.LargestContexts}}</h3>
       <ul class="tracks" id="contexts"></ul>
     </div>
   </div>
-</div></section>
+</section>
 
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Heading .Text.CostliestTurns}}</h2>
-  <div class="panel scroll" id="turns"></div>
-</div></section>
+<section>
+  <h2>{{.Text.CostliestTurns}}</h2>
+  <div class="panel table" id="turns"></div>
+</section>
 
-<section><div class="rail">
+<section>
   <div class="heading">
-    <h2 class="eyebrow">{{.Heading .Text.Sessions}} <span class="muted" id="session-count"></span></h2>
-    <input class="filter" id="filter" type="search" placeholder="{{.Text.Filter}}" aria-label="{{.Text.Filter}}">
+    <h2>{{.Text.Sessions}} <span class="count" id="session-count"></span></h2>
+    <div class="search">{{template "icon-search"}}<input class="control" id="filter" type="search" placeholder="{{.Text.Filter}}" aria-label="{{.Text.Filter}}"></div>
   </div>
-  <div class="panel scroll">
+  <div class="panel table tall" id="session-list">
     <table id="sessions"><thead></thead></table>
   </div>
-  <button class="more" type="button" id="more" hidden>{{.Text.ShowMore}}</button>
-</div></section>
+  <button class="control more" type="button" id="more" hidden>{{.Text.ShowMore}}</button>
+</section>
 
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Heading .Text.Metrics}}</h2>
-  <dl class="panel stats metrics" id="metrics"></dl>
-</div></section>
+<section>
+  <h2>{{.Text.Metrics}}</h2>
+  <dl class="stats metrics" id="metrics"></dl>
+</section>
 </div>
 
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Heading .Text.Badges}}</h2>
+<section>
+  <h2>{{.Text.Badges}}</h2>
   <p class="panel empty" id="no-badges"{{if not .NoBadges}} hidden{{end}}>{{.Text.NoBadges}}</p>
   <ul class="badges">
     {{- range .Badges}}
-    <li class="panel{{if .Earned}} earned{{end}}" data-badge="{{.ID}}"><span class="icon" aria-hidden="true">{{.Icon}}</span><div><h3>{{.Name}}</h3><p>{{.Description}}</p></div></li>
+    <li class="panel{{if .Earned}} earned{{end}}" data-badge="{{.ID}}"><span class="badge-icon" aria-hidden="true">{{.Icon}}</span><div><h3>{{.Name}}</h3><p>{{.Description}}</p></div></li>
     {{- end}}
   </ul>
   <p class="remark">{{.Text.BadgeScope}}</p>
-</div></section>
-
-<section><div class="rail">
-  <h2 class="eyebrow">{{.Gallery.Title}}</h2>
-  <div class="notes">
-    {{- range .Notes}}
-    <a href="#mintmark" data-card="{{.Index}}"><img src="{{.Image}}" alt="{{.Title}}" width="{{.Width}}" height="{{.Height}}"></a>
-    {{- end}}
-  </div>
-  <p class="remark">{{.Text.CardScope}}</p>
-</div></section>
+</section>
 </main>
-<footer><div class="rail">
+<footer><div class="page">
   <p>{{.Text.EstimateNote}}{{if .Partial}} {{.Text.PartialNote}}{{end}}</p>
 </div></footer>
-<dialog class="gallery" id="mintmark" aria-label="{{.Gallery.Title}}">
+<dialog class="gallery" id="mintmark" aria-labelledby="mintmark-title">
 {{template "gallery" .Gallery}}
 </dialog>
 <script type="application/json" id="data">{{.Data}}</script>

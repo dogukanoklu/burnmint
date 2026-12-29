@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"io"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -116,6 +117,9 @@ type meter struct {
 
 type arc struct{ Length, Offset float64 }
 
+// shareCard is the name of the card that sums up the others for sharing.
+const shareCard = "09-share"
+
 // MintmarkCards renders the set of shareable cards. The cards name projects by
 // their folder, but never show paths.
 func MintmarkCards(d Data) ([]Card, error) {
@@ -135,7 +139,7 @@ func MintmarkCards(d Data) ([]Card, error) {
 		{"06-persona", t.PersonaKicker},
 		{"07-receipt", t.ReceiptTitle},
 		{"08-library", t.LibraryKicker},
-		{"09-share", t.ShareKicker},
+		{shareCard, t.ShareKicker},
 		{"10-summary", view.SummaryTitle},
 		{"11-top-model", view.TopModelTitle},
 		{"12-models", t.ModelsTitle},
@@ -170,8 +174,15 @@ type gallery struct {
 	T        i18n.CardText
 	Title    string
 	Period   string
-	Wordmark template.HTML
+	Wordmark template.HTML // only on a page of its own
+	Note     string        // only in the report
 	Cards    []galleryCard
+}
+
+// ShareIndex returns the index of the card made for sharing, which the report
+// shows first.
+func (g gallery) ShareIndex() int {
+	return max(0, slices.IndexFunc(g.Cards, func(c galleryCard) bool { return c.Name == shareCard }))
 }
 
 // galleryCard is a card and the types of its files next to the page. Without
@@ -183,7 +194,7 @@ type galleryCard struct {
 
 func (d Data) gallery(cards []Card, formats []string) gallery {
 	g := gallery{
-		Locale: d.Locale, T: d.Locale.Text.Cards, Title: d.title(), Period: d.period(), Wordmark: svg(brand.AnimatedWordmark),
+		Locale: d.Locale, T: d.Locale.Text.Cards, Title: d.title(), Period: d.period(),
 	}
 	for _, c := range cards {
 		var files []string
@@ -201,20 +212,22 @@ func (d Data) gallery(cards []Card, formats []string) gallery {
 // of the cards that exist next to the page and can be opened from it. GIF
 // files exist only for animated cards.
 func MintmarkIndex(w io.Writer, d Data, cards []Card, formats []string) error {
-	style, err := asset("gallery.css")
+	style, err := assets("base.css", "gallery.css")
 	if err != nil {
 		return err
 	}
-	script, err := asset("gallery.js")
+	script, err := assets("gallery.js")
 	if err != nil {
 		return err
 	}
+	g := d.gallery(cards, formats)
+	g.Wordmark = svg(brand.AnimatedWordmark)
 	return execute(w, "mintmark.html.tmpl", struct {
 		gallery
 		Favicon template.URL
 		Style   template.CSS
 		Script  template.JS
-	}{d.gallery(cards, formats), favicon(), template.CSS(style), template.JS(script)})
+	}{g, favicon(), template.CSS(style), template.JS(script)})
 }
 
 func newCardView(d Data) (cardView, error) {

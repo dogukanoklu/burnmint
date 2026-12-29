@@ -194,7 +194,7 @@ try {
   out.weekly = $('#usage-title').textContent;
   out.partial = $('#cost').textContent;
   out.overflow = document.documentElement.scrollWidth > innerWidth;
-  out.unnamed = all('button, a, input, select').filter(e => !(e.textContent.trim() || e.getAttribute('aria-label') || e.querySelector('img[alt]'))).map(e => e.outerHTML.slice(0, 80));
+  out.unnamed = all('button, a, input, select').filter(e => !(e.textContent.trim() || e.getAttribute('aria-label') || e.labels?.length || e.querySelector('img[alt]'))).map(e => e.outerHTML.slice(0, 80));
 
   visit('#from=2026-03-01');
   out.daily = $('#usage-title').textContent;
@@ -235,6 +235,26 @@ try {
   out.switched = filters();
   click('#comparison [aria-pressed=true]');
   out.released = filters();
+  $('#project').click();
+  out.options = text('#project-menu .label').length;
+  $('#project-menu .option:nth-child(2)').click();
+  out.chosen = [filters(), $('#project').textContent, $('#project-menu').matches(':popover-open')];
+  $('#reset').click();
+  $('#range').click();
+  for (const day of ['2026-03-04', '2026-03-02']) $('[data-day="' + Date.parse(day) / 864e5 + '"]').click();
+  out.picked = filters();
+  for (const value of ['2026-02-31', '2026-03-06']) {
+    $('#from').value = value;
+    $('#from').dispatchEvent(new Event('change'));
+    (out.typed ??= []).push(filters());
+  }
+  $('#reset').click();
+  out.native = all('select, input[type=date], main [title]').length;
+  out.dialog = [$('#mintmark').open];
+  $('#share').click();
+  out.dialog.push($('#mintmark').open, $('#card-name').textContent);
+  $('#mintmark .close').click();
+  out.dialog.push($('#mintmark').open);
   $('#filter').value = '<IMG';
   $('#filter').dispatchEvent(new Event('input'));
   out.found = $('#session-count').textContent;
@@ -313,7 +333,10 @@ func TestReportPage(t *testing.T) {
 					"#mintmark": "antigravity|/dev/tide||| active", "#": "||||",
 				},
 				"hashless": number(d.Summary.Usage.Total()), "clicked": []string{"|/dev/app||| active", "true", "#project=/dev/app"},
-				"switched": "antigravity|||| active", "released": "||||", "found": number(1), "detail": []string{hostile, hostile},
+				"switched": "antigravity|||| active", "released": "||||", "options": 5,
+				"chosen": []any{"|/dev/app||| active", "app", false}, "picked": "|||2026-03-02|2026-03-04 active",
+				"typed":  []string{"|||2026-03-02|2026-03-04 active", "|||2026-03-04|2026-03-06 active"},
+				"native": 0, "dialog": []any{false, true, l.Text.Cards.ShareKicker, false}, "found": number(1), "detail": []string{hostile, hostile},
 			} {
 				wantJSON, err := json.Marshal(want)
 				if err != nil {

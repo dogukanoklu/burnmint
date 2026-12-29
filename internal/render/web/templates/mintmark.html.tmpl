@@ -9,7 +9,7 @@
 <style>
 {{.Style}}
 </style>
-<noscript><style>nav { display: none; }</style></noscript>
+<noscript><style>nav { display: none !important; }</style></noscript>
 </head>
 <body class="gallery">
 {{template "gallery" .}}
@@ -21,9 +21,14 @@
 
 {{- define "gallery"}}
 <header>
-  <div class="brand" dir="ltr">{{.Wordmark}}</div>
-  <p class="title"><b>{{.Title}}</b> {{.Period}}</p>
-  <button class="close" type="button" aria-label="{{.T.Close}}"><span aria-hidden="true">×</span></button>
+  {{- with .Wordmark}}
+  <div class="brand" dir="ltr">{{.}}</div>
+  {{- end}}
+  <div class="gallery-title">
+    <h2 id="mintmark-title">{{if .Wordmark}}{{.Title}}{{else}}{{.T.Name}}{{end}}</h2>
+    <p><bdi>{{.Period}}</bdi>{{with .Note}} · {{.}}{{end}}</p>
+  </div>
+  <button class="control square plain close" type="button" aria-label="{{.T.Close}}">{{template "icon-close"}}</button>
 </header>
 <div class="stage">
   <ol id="cards" tabindex="0" aria-label="{{.Title}}">
@@ -33,16 +38,23 @@
   </ol>
 </div>
 <footer>
+  <p class="card-name" id="card-name" aria-live="polite"></p>
   <nav>
-    <button class="step" type="button" id="previous" aria-label="{{.T.Previous}}"><span aria-hidden="true">←</span></button>
+    <button class="control square" type="button" id="previous" aria-label="{{.T.Previous}}">{{template "icon-previous"}}</button>
     <div class="dots">{{range .Cards}}<button type="button" aria-label="{{.Title}}"></button>{{end}}</div>
-    <button class="step" type="button" id="next" aria-label="{{.T.Next}}"><span aria-hidden="true">→</span></button>
+    <button class="control square" type="button" id="next" aria-label="{{.T.Next}}">{{template "icon-next"}}</button>
   </nav>
-  {{- range $card := .Cards}}
-  <div class="files"><span>{{.Title}}</span>
-    {{- range .Files}}<a href="{{$card.Name}}.{{.}}">{{.}}</a>
-    {{- else}}<button type="button" data-save="{{.Name}}.png">png</button><button type="button" data-save="{{.Name}}.svg">svg</button>
-    {{- end}}</div>
-  {{- end}}
+  <div class="actions">
+    <div class="segments action" id="copy" role="group" aria-label="{{.T.Copy}}" data-done="{{.T.Copied}}" data-failed="{{.T.CopyFailed}}" hidden>
+      <span>{{template "icon-copy"}}<span role="status">{{.T.Copy}}</span></span>
+      <button type="button" data-copy="png">png</button><button type="button" data-copy="svg">svg</button>
+    </div>
+    {{- range $card := .Cards}}
+    <div class="segments action files" role="group" aria-label="{{$.T.Download}}"><span>{{template "icon-download"}}{{$.T.Download}}</span>
+      {{- range .Files}}<a href="{{$card.Name}}.{{.}}">{{.}}</a>
+      {{- else}}<button type="button" data-save="{{.Name}}.png">png</button><button type="button" data-save="{{.Name}}.svg">svg</button>
+      {{- end}}</div>
+    {{- end}}
+  </div>
 </footer>
 {{- end}}

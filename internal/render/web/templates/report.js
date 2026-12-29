@@ -81,7 +81,7 @@
   const drawing = (width, height, attributes, ...children) =>
     s('svg', { viewBox: `0 0 ${width} ${height}`, direction: 'ltr', role: 'img', ...attributes }, ...children);
   const label = (x, y, text, attributes) => s('text', { class: 'tick', x, y, ...attributes }, text);
-  const tips = (...lines) => lines.filter(Boolean).join('\n');
+  const { pair, lines: tips } = controls.tips;
   const bdi = text => h('bdi', {}, text);
 
   /* ---------- Data ---------- */
@@ -186,6 +186,16 @@
     view.limit = 25;
   };
 
+  const usedDays = new Set(allTurns.filter(t => t.tokens > 0).map(t => t.day));
+  const firstDay = [...usedDays].reduce((a, b) => Math.min(a, b), today);
+  const lastDay = [...usedDays].reduce((a, b) => Math.max(a, b), firstDay);
+  const setRange = controls.dateRange($('range'), $('range-popover'), [$('from'), $('to')], {
+    months: F.Months, weekdays: F.Weekdays, name: longDay, iso: isoDay, parse: value => validDay(value) ? parseDay(value) : undefined,
+    used: day => usedDays.has(day), first: firstDay, last: Math.max(today, lastDay),
+    change: (from, to) => update({ from: from === null ? '' : isoDay(from), to: to === null ? '' : isoDay(to) }),
+  });
+  const setOptions = Object.fromEntries(['project', 'model'].map(key => [key, controls.dropdown($(key), value => update({ [key]: value }))]));
+
   const press = (selector, test) => {
     for (const button of document.querySelectorAll(selector)) button.setAttribute('aria-pressed', String(test(button.dataset)));
   };
@@ -194,13 +204,13 @@
     press('#controls [data-days]', d => !filters.to && filters.from === (d.days === '0' ? '' : isoDay(today - d.days + 1)));
     press('[data-metric]', d => d.metric === view.metric);
     press('[data-stack]', d => d.stack === view.stack);
-    $('from').value = filters.from;
-    $('to').value = filters.to;
+    const [from, to] = [filters.from, filters.to].map(value => value ? parseDay(value) : null);
+    setRange(from, to);
+    $('range').querySelector('.value-label').textContent = isolate(`${isoDay(from ?? firstDay)} – ${isoDay(to ?? lastDay)}`);
     const scope = allTurns.filter(t => matches(t, { ...none, provider: filters.provider }));
-    for (const [key, of, text] of [['project', t => t.session.project, folder], ['model', t => t.model, m => m]]) {
-      const options = ranked(scope, of).filter(g => g.tokens > 0).map(g => h('option', { value: g.name, title: g.name }, text(g.name)));
-      $(key).replaceChildren($(key).options[0], ...options);
-      $(key).value = filters[key];
+    for (const [key, of, text, all] of [['project', t => t.session.project, folder, T.AllProjects], ['model', t => t.model, m => m, T.AllModels]]) {
+      const options = ranked(scope, of).filter(g => g.tokens > 0).map(g => ({ value: g.name, label: text(g.name), note: short(g.tokens), title: g.name }));
+      setOptions[key]([{ value: '', label: all }, ...options], filters[key]);
     }
     $('reset').hidden = Object.values(filters).every(value => !value);
   };
@@ -215,7 +225,7 @@
     const highest = Math.max(1, ...rows.map(r => r.amount));
     $(id).replaceChildren(...rows.map(r => {
       const content = [
-        h('span', { class: 'name', title: r.full || r.name }, bdi(r.name)), h('span', { class: 'mono' }, r.value),
+        h('span', { class: 'name', 'data-tip': tips(isolate(r.full || r.name)) }, bdi(r.name)), h('span', { class: 'mono' }, r.value),
         h('span', { class: 'mono note' }, r.note),
         h('span', { class: 'track' }, h('i', { class: r.series || 's0', 'width%': r.amount / highest * 100 })),
       ];
@@ -237,7 +247,7 @@
     $('hit').textContent = percent(t.hit);
     const recent = sum(turns.filter(turn => !(turn.flags & UNDATED) && turn.at > data.Now - DAY)).tokens;
     $('recent').hidden = !recent;
-    $('recent').querySelector('dd span:last-child').textContent = short(recent);
+    $('recent').querySelector('dd').textContent = short(recent);
   };
 
   const renderComparison = () => {
@@ -298,8 +308,8 @@
       const t = totals.get(day);
       const level = t ? heatLevel(t.tokens, highest) : 0;
       parts.push(s('rect', {
-        class: `h${level} slot`, x, y, width: size, height: size, rx: 2, on: level ? () => toggleDays(day, day) : null,
-        'data-tip': level ? tips(longDay(day), `${T.Tokens}: ${short(t.tokens)}`, `${T.Cost}: ${cost(t)}`, `${T.Turn.Other}: ${number(t.turns)}`) : null,
+        class: `h${level} slot${level ? ' act' : ''}`, x, y, width: size, height: size, rx: 3, on: level ? () => toggleDays(day, day) : null,
+        'data-tip': level ? tips(longDay(day), pair(T.Tokens, short(t.tokens)), pair(T.Cost, cost(t)), pair(T.Turn.Other, number(t.turns))) : null,
       }));
     }
     $('calendar').replaceChildren(drawing(left + weeks * pitch, top + 7 * pitch, { class: 'calendar', 'aria-label': T.Activity }, parts));
@@ -370,12 +380,13 @@
       }
       const details = byProvider || names.length > 1 ? names.map(name => {
         const part = b.turns.filter(t => (byProvider ? t.session.provider : t.model) === name);
-        return total(part) > 0 && `${isolate(byProvider ? providerTitle[name] : name)}: ${metric.text(sum(part))}`;
+        const series = byProvider ? Math.min(names.indexOf(name), COLORS - 1) : modelSeries.get(name);
+        return total(part) > 0 && pair(isolate(byProvider ? providerTitle[name] : name), metric.text(sum(part)), `s${series}`);
       }).filter(Boolean).slice(0, 6) : [];
       parts.push(s('g', {
-        class: 'slot day', on: b.tokens ? () => toggleDays(b.day, b.end) : null,
-        'data-tip': b.tokens ? tips(isolate(b.name), `${T.Tokens}: ${short(b.tokens)}`, `${T.Cost}: ${cost(b)}`, `${T.Turn.Other}: ${number(b.turns.length)}`,
-          `${T.CacheHit}: ${percent(b.hit)}`, ...details) : null,
+        class: b.tokens ? 'slot day act' : 'slot day', on: b.tokens ? () => toggleDays(b.day, b.end) : null,
+        'data-tip': b.tokens ? tips(isolate(b.name), pair(T.Tokens, short(b.tokens)), pair(T.Cost, cost(b)), pair(T.Turn.Other, number(b.turns.length)),
+          pair(T.CacheHit, percent(b.hit)), ...details) : null,
       },
       s('rect', { class: 'hover', x, y: top, width: slot, height: bottom - top }), segments,
       i === peak && highest > 0 && s('text', { class: 'value', x: center, y: y(highest) - 6, 'text-anchor': 'middle' }, metric.text(sum(list[peak].turns))),
@@ -408,9 +419,9 @@
       ...Array.from({ length: days }, (_, i) => {
         const t = cells[row].get(start + i);
         return s('rect', {
-          class: `h${t ? heatLevel(t.tokens, highest) : 0} slot`, x: left + i * pitch, y: row * pitch, width: size, height: size, rx: 2,
+          class: `h${t ? heatLevel(t.tokens, highest) : 0} slot${t ? ' act' : ''}`, x: left + i * pitch, y: row * pitch, width: size, height: size, rx: 4,
           on: t ? () => toggleDays(start + i, start + i) : null,
-          'data-tip': t && t.tokens ? tips(isolate(folder(p.name)), longDay(start + i), `${T.Tokens}: ${short(t.tokens)}`, `${T.Cost}: ${cost(t)}`) : null,
+          'data-tip': t && t.tokens ? tips(isolate(folder(p.name)), longDay(start + i), pair(T.Tokens, short(t.tokens)), pair(T.Cost, cost(t))) : null,
         });
       }),
     ]);
@@ -428,8 +439,8 @@
       for (let hour = 0; hour < 24; hour++) {
         const t = sum(cells.get(day * 24 + hour) || []);
         parts.push(s('rect', {
-          class: `h${heatLevel(t.turns, highest)}${t.turns ? ' slot' : ''}`, x: left + hour * pitch, y: day * row, width: pitch - 4, height: size, rx: 2,
-          'data-tip': t.turns ? tips(`${F.Weekdays[(day + 1) % 7]} ${isolate(`${two(hour)}:00–${two(hour + 1)}:00`)}`, count(t.turns, T.Turn), `${T.Tokens}: ${short(t.tokens)}`, `${T.Cost}: ${cost(t)}`) : null,
+          class: `h${heatLevel(t.turns, highest)}${t.turns ? ' slot' : ''}`, x: left + hour * pitch, y: day * row, width: pitch - 4, height: size, rx: 4,
+          'data-tip': t.turns ? tips(`${F.Weekdays[(day + 1) % 7]} ${isolate(`${two(hour)}:00–${two(hour + 1)}:00`)}`, count(t.turns, T.Turn), pair(T.Tokens, short(t.tokens)), pair(T.Cost, cost(t))) : null,
         }));
       }
     }
@@ -462,7 +473,7 @@
     for (const b of points) {
       parts.push(s('g', {
         class: 'slot',
-        'data-tip': tips(isolate(b.name), `${T.CacheHit}: ${percent(b.hit)}`, `${b.saved < 0 ? T.CacheSurcharge : T.CacheSaved}: ${saved(b)}`, `${T.CacheMisses}: ${number(b.misses)}`),
+        'data-tip': tips(isolate(b.name), pair(T.CacheHit, percent(b.hit)), pair(b.saved < 0 ? T.CacheSurcharge : T.CacheSaved, saved(b)), pair(T.CacheMisses, number(b.misses))),
       },
       s('rect', { class: 'hover', x: b.x - slot / 2, y: top, width: slot, height: bottom - top }),
       s('circle', { class: points.length < 2 ? 'point shown' : 'point', cx: b.x, cy: y(b.hit), r: 4 })));
@@ -504,9 +515,9 @@
     h('thead', {}, h('tr', {}, h('th', {}, T.Turn.One), h('th', {}, T.Date), linked && h('th', {}, T.Project), h('th', {}, T.Model),
       [T.Context, T.Output, T.CacheWrite, T.CacheRead, T.Cost].map(name => h('th', { class: 'num' }, name)))),
     h('tbody', {}, turns.map(t => h('tr', {},
-      h('td', { class: 'mono' }, isolate(`#${number(t.number)}`), t.flags & MISSED_CACHE ? h('span', { class: 'miss', role: 'img', title: T.CacheMisses, 'aria-label': T.CacheMisses }) : null),
+      h('td', { class: 'mono' }, isolate(`#${number(t.number)}`), t.flags & MISSED_CACHE ? h('span', { class: 'miss', role: 'img', 'data-tip': T.CacheMisses, 'aria-label': T.CacheMisses }) : null),
       h('td', { class: 'mono' }, t.flags & UNDATED ? '-' : dateTime(t.at)),
-      linked && h('td', {}, h('button', { type: 'button', class: 'link', title: `${t.session.project} · ${t.session.id}`, on: () => reveal(t.session) }, bdi(cut(folder(t.session.project), 24)))),
+      linked && h('td', {}, h('button', { type: 'button', class: 'link', 'data-tip': tips(isolate(t.session.project), isolate(t.session.id)), on: () => reveal(t.session) }, bdi(cut(folder(t.session.project), 24)))),
       h('td', { class: 'mono' }, bdi(t.model)),
       [t.context, t.output, t.write, t.read].map(n => h('td', { class: 'num' }, short(n))),
       h('td', { class: 'num amber' }, cost({ cost: t.cost, partial: t.unpriced }))))));
@@ -516,9 +527,9 @@
 
   const columns = [
     { key: 'last', name: T.Date, cell: x => h('td', { class: 'mono' }, dateTime(x.last)) },
-    { key: 'id', name: T.Session.One, cell: x => h('td', { class: 'mono', title: x.id }, bdi(x.id.slice(0, 8))) },
+    { key: 'id', name: T.Session.One, cell: x => h('td', { class: 'mono', 'data-tip': tips(isolate(x.id)) }, bdi(x.id.slice(0, 8))) },
     data.Providers.length > 1 && { key: 'provider', name: T.Source, cell: x => h('td', {}, h('span', { class: 'tag' }, providerTitle[x.provider])) },
-    { key: 'project', name: T.Project, cell: x => h('td', { class: 'project', title: x.project }, bdi(x.project)) },
+    { key: 'project', name: T.Project, cell: x => h('td', { class: 'project', 'data-tip': tips(isolate(x.project)) }, bdi(x.project)) },
     { key: 'turns', name: T.Turn.Other, text: x => number(x.turns) },
     { key: 'peak', name: T.PeakContext, text: x => short(x.peak) },
     { key: 'hit', name: T.CacheHit, text: x => percent(x.hit) },
@@ -545,7 +556,7 @@
     parts.push(s('path', { class: 'area', d: `${line}V${bottom}H${x(0).toFixed(1)}Z` }), s('path', { class: 'line', d: line }));
     turns.forEach((t, i) => {
       if (t.flags & AFTER_COMPACTION) parts.push(s('path', { class: 'compaction', d: `M${x(i).toFixed(1)} ${top}V${bottom}` }));
-      if (t.flags & MISSED_CACHE) parts.push(s('rect', { class: 'missed', x: x(i) - 4, y: y(t.context) - 4, width: 8, height: 8 }));
+      if (t.flags & MISSED_CACHE) parts.push(s('rect', { class: 'missed', x: x(i) - 4, y: y(t.context) - 4, width: 8, height: 8, rx: 2 }));
     });
     const point = s('circle', { class: 'point shown', r: 4, cx: -10, cy: -10 });
     const target = s('rect', { class: 'hover slot', x: left, y: top, width: right - left, height: bottom - top, 'data-tip': ' ' });
@@ -555,7 +566,7 @@
       const t = turns[i];
       point.setAttribute('cx', x(i));
       point.setAttribute('cy', y(t.context));
-      target.dataset.tip = tips(`${isolate(`#${number(t.number)}`)} · ${dateTime(t.at)}`, isolate(t.model), `${T.Context}: ${short(t.context)}`, `${T.Cost}: ${cost({ cost: t.cost, partial: t.unpriced })}`,
+      target.dataset.tip = tips(`${isolate(`#${number(t.number)}`)} · ${dateTime(t.at)}`, isolate(t.model), pair(T.Context, short(t.context)), pair(T.Cost, cost({ cost: t.cost, partial: t.unpriced })),
         t.flags & MISSED_CACHE && T.CacheMisses, t.flags & AFTER_COMPACTION && T.Compactions);
     });
     parts.push(label(left, 184, isolate(`#${number(turns[0].number)}`)), label(right, 184, isolate(`#${number(turns[turns.length - 1].number)}`), { 'text-anchor': 'end' }));
@@ -607,10 +618,11 @@
         button.setAttribute('aria-expanded', String(open));
         view.open[open ? 'add' : 'delete'](x.session);
       };
-      button.addEventListener('click', () => show(detail.hidden));
+      const row = h('tr', {}, h('td', {}, button), columns.map(c => c.cell ? c.cell(x) : h('td', { class: `num ${c.style || ''}` }, c.text(x))));
+      // The whole row reacts, unless the click ends a selection of its text.
+      row.addEventListener('click', event => { if (button.contains(event.target) || getSelection().isCollapsed) show(detail.hidden); });
       if (view.open.has(x.session)) show(true);
-      return h('tbody', { id: `session-${x.index}` },
-        h('tr', {}, h('td', {}, button), columns.map(c => c.cell ? c.cell(x) : h('td', { class: `num ${c.style || ''}` }, c.text(x)))), detail);
+      return h('tbody', { id: `session-${x.index}` }, row, detail);
     }));
     $('session-count').textContent = number(visible.length);
     $('more').hidden = visible.length <= view.limit;
@@ -621,7 +633,9 @@
     view.limit = Math.max(view.limit, visibleRows().findIndex(x => x.session === session) + 1);
     renderSessions();
     const body = $(`session-${sessions.indexOf(session)}`);
-    body.scrollIntoView({ block: 'start' });
+    const list = $('session-list');
+    list.scrollIntoView({ block: 'start' });
+    list.scrollTop += body.getBoundingClientRect().top - $('sessions').tHead.rows[0].cells[0].getBoundingClientRect().bottom;
     body.querySelector('.toggle').focus({ preventScroll: true });
   };
 
@@ -722,26 +736,12 @@
   });
   $('controls').addEventListener('reset', event => { event.preventDefault(); update(none); });
   $('controls').addEventListener('submit', event => event.preventDefault());
-  for (const key of ['project', 'model', 'from', 'to']) $(key).addEventListener('change', event => update({ [key]: event.target.value }));
   for (const button of document.querySelectorAll('[data-metric], [data-stack]')) {
     button.addEventListener('click', () => { Object.assign(view, button.dataset); render(); });
   }
   $('filter').addEventListener('input', event => { view.query = event.target.value; view.limit = 25; renderSessions(); });
   $('more').addEventListener('click', () => { view.limit += 50; renderSessions(); });
   addEventListener('hashchange', () => { readHash(); render(); });
-
-  const tooltip = h('div', { class: 'tooltip', hidden: true });
-  document.body.append(tooltip);
-  document.addEventListener('pointermove', event => {
-    const slot = event.target.closest?.('[data-tip]');
-    tooltip.hidden = !slot;
-    if (!slot) return;
-    tooltip.replaceChildren(...slot.dataset.tip.split('\n').map(line => h('div', {}, line)));
-    const { width, height } = tooltip.getBoundingClientRect();
-    tooltip.style.left = `${Math.max(8, Math.min(event.clientX + 12, innerWidth - width - 8))}px`;
-    tooltip.style.top = `${Math.max(8, event.clientY - height - 12)}px`;
-  });
-  document.addEventListener('pointerleave', () => { tooltip.hidden = true; });
 
   readHash();
   render();

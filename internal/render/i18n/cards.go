@@ -38,7 +38,9 @@ type CardText struct {
 	// Used instead of Saved and CacheDiscount if caching cost more than it saved.
 	Surcharge, CacheSurcharge string
 
-	Open, Close, Previous, Next string // gallery controls
+	// Gallery controls. Name is the name of the feature in all languages.
+	Name, Open, Close, Previous, Next  string
+	Copy, Copied, CopyFailed, Download string
 }
 
 var englishCards = CardText{
@@ -95,7 +97,8 @@ var englishCards = CardText{
 	Surcharge:          "Surcharge", CacheSurcharge: "Cache surcharge",
 	BusiestDay: "Busiest day", ModelsTitle: "Models compared", CoinFormat: "One coin ≈ %s of all tokens",
 	ModelOnly: "The only model of this period.", MintsKicker: "Two mints, side by side",
-	Open:     "Open your MintMark",
+	Open: "Open your MintMark",
+	Name: "MintMark", Copy: "Copy", Copied: "Copied", CopyFailed: "Copying failed", Download: "Download",
 	Close:    "Close",
 	Previous: "Previous card", Next: "Next card",
 }
@@ -154,7 +157,8 @@ var turkishCards = CardText{
 	Surcharge:          "Ek ücret", CacheSurcharge: "Önbellek ek ücreti",
 	BusiestDay: "En yoğun gün", ModelsTitle: "Model karşılaştırması", CoinFormat: "Bir madeni para ≈ tokenlarda %s pay",
 	ModelOnly: "Bu dönemin tek modeli.", MintsKicker: "İki darphane yan yana",
-	Open:     "Özetini aç",
+	Open: "Özetini aç",
+	Name: "MintMark", Copy: "Kopyala", Copied: "Kopyalandı", CopyFailed: "Kopyalanamadı", Download: "İndir",
 	Close:    "Kapat",
 	Previous: "Önceki kart", Next: "Sonraki kart",
 }
@@ -163,7 +167,7 @@ var turkishCards = CardText{
 // coined), GuessHint ("alîkarî" means help; WordPress has "şîret" for hint),
 // NoteMillions and NoteBillions (Wîkîferheng prefers "milyon" and "milyar"),
 // CoinFormat (Wîkîferheng has "sîke" for a coin only as a translation; "sike" is
-// a mint), MintsKicker (no source found), and the wordplay in
+// a mint), MintsKicker and CopyFailed (no source found), and the wordplay in
 // RecordLabel, NoteDay, and SummaryLine1 and 2.
 var kurmanjiCards = CardText{
 	MintName: "DERBXANEYA TOKENAN", Others: "Yên din",
@@ -219,14 +223,15 @@ var kurmanjiCards = CardText{
 	Surcharge:          "Mesrefa zêde", CacheSurcharge: "Mesrefa zêde ya cache'ê",
 	BusiestDay: "Roja herî çalak", ModelsTitle: "Berawirdkirina modelan", CoinFormat: "Her sîke ≈ %s ji hemû tokenan",
 	ModelOnly: "Modela yekane ya vê demê.", MintsKicker: "Du derbxane li kêleka hev",
-	Open:     "Kurteya xwe veke",
+	Open: "Kurteya xwe veke",
+	Name: "MintMark", Copy: "Kopî bike", Copied: "Hat kopîkirin", CopyFailed: "Nehat kopîkirin", Download: "Daxîne",
 	Close:    "Bigire",
 	Previous: "Karta berê", Next: "Karta bê",
 }
 
 // Unconfirmed, for a native speaker to review: RecordLabel (not translated),
-// GuessHint ("یارمەتی" means help), NoteCache, NoteDay, MintsKicker
-// (no source found), and the wordplay in SummaryLine1 and 2.
+// GuessHint ("یارمەتی" means help), NoteCache, NoteDay, MintsKicker and
+// CopyFailed (no source found), and the wordplay in SummaryLine1 and 2.
 var soraniCards = CardText{
 	MintName: "دراوخانەی تۆکن", Others: "ئەوانی تر",
 	IntroTitle: "تۆکنەکانت", IntroAccent: "بۆ کوێ ڕۆیشتن؟", IntroHint: "چیرۆکەکەت ئامادەیە، ڕایبکێشە ←",
@@ -281,7 +286,8 @@ var soraniCards = CardText{
 	Surcharge:          "تێچووی زیادە", CacheSurcharge: "تێچووی زیادەی حەشارگە",
 	BusiestDay: "چالاکترین ڕۆژ", ModelsTitle: "بەراوردی مۆدێلەکان", CoinFormat: "هەر سکەیەک ≈ %s لە هەموو تۆکنەکان",
 	ModelOnly: "تاکە مۆدێلی ئەم ماوەیە.", MintsKicker: "دوو دراوخانە لە تەنیشت یەک",
-	Open:     "پوختەکەت بکەرەوە",
+	Open: "پوختەکەت بکەرەوە",
+	Name: "MintMark", Copy: "لەبەرگرتنەوە", Copied: "لەبەرگیرا", CopyFailed: "نەتوانرا لەبەر بگیرێتەوە", Download: "داگرتن",
 	Close:    "داخستن",
 	Previous: "کارتی پێشوو", Next: "کارتی داهاتوو",
 }
