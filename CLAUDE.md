@@ -2,7 +2,7 @@
 
 ## Session Workflow
 - Read `AGENTS.md` first for project scope and architecture.
-- Read `DESIGN.md` only when working on the `wrapped` cards or the HTML `report`.
+- Read `DESIGN.md` only when working on the `mintmark` cards or the HTML `report`.
 - For any user-visible text, follow "Languages" in `AGENTS.md` §6 (sources, Sorani letters, unconfirmed terms) and `DESIGN.md` §8 (direction, text length). Texts and formats are in `internal/render/i18n/`, layout in `internal/render/web/`.
 
 ## Verification Commands

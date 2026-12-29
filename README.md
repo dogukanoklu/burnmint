@@ -93,14 +93,14 @@ anew, as cache writes or as plain input. Antigravity records only the latter.
 ### Cards and report
 
 ```bash
-burnmint wrapped                    # twelve PNG cards in burnmint-wrapped/
-burnmint wrapped -f gif             # the two animated banknotes
-burnmint wrapped -f svg,jpeg        # png, jpeg, gif, svg, or html
-burnmint wrapped -f png,html --open # with a gallery page to browse the cards
-burnmint wrapped --lang tr -o cards
-burnmint wrapped --theme burnmint   # banknotes in mint instead of their original colors
-burnmint report --open              # burnmint-report.html, opened in the browser
-burnmint report --lang kmr          # en, tr, kmr, or ckb
+burnmint mintmark                    # 14 PNG cards in burnmint-mintmark/
+burnmint mintmark -f gif             # the two animated banknotes
+burnmint mintmark -f svg,jpeg        # png, jpeg, gif, svg, or html
+burnmint mintmark -f png,html --open # with a gallery page to browse the cards
+burnmint mintmark --lang tr -o cards
+burnmint mintmark --theme burnmint   # banknotes in mint instead of their original colors
+burnmint report --open               # burnmint-report.html, opened in the browser
+burnmint report --lang kmr           # en, tr, kmr, or ckb
 ```
 
 The report is one HTML file that works offline. It shows usage over time, by
@@ -110,9 +110,12 @@ of the compared sources to filter the page. The address keeps the filters, so
 you can bookmark a view. Badges follow only the source, and the cards always
 cover the whole report.
 
-The report opens the same cards from its Wrapped button. The banknotes are also
+The set has 15 cards if you used both Claude Code and Antigravity, because one
+card compares the two tools, and 14 otherwise.
+
+The report opens the same cards from its MintMark button. The banknotes are also
 animated as SVG. PNG, JPEG, and GIF need an installed Chrome, Edge, Chromium, or
-Brave. Without one, `wrapped` writes SVG files unless you ask for a format.
+Brave. Without one, `mintmark` writes SVG files unless you ask for a format.
 
 ### Before you share
 
