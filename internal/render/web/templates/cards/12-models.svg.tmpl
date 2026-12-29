@@ -1,0 +1,35 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#F3F4F6"/>
+{{template "header" (.Header "ink")}}
+{{.Text 72 262 104 936 "black tight ink" .T.ModelsTitle}}
+{{.Text 72 338 46 936 "serif deep" .ModelsRemark}}
+<g {{.Mirror}}>
+{{- range $i, $m := .Models}}
+<g fill="{{index $.TopicColors $i}}" stroke="#F3F4F6" stroke-width="4">
+{{- range .Coins}}
+<path d="M{{$.At $m.X -92 1}} {{.}}v{{$m.Thickness}}a92 24 0 0 0 184 0v-{{$m.Thickness}}"/><ellipse cx="{{$m.X}}" cy="{{.}}" rx="92" ry="24"/>
+{{- end}}
+</g>
+{{- end}}
+<path d="M72 1052H1008" stroke="#0a0a0b" stroke-width="6" stroke-linecap="round"/>
+</g>
+{{- range .Models}}
+{{$.Text .X ($.At .Top -46 1) 50 220 "black middle ink" .Share}}
+{{$.Text .X 1112 44 220 "extra middle ink" .Mark}}
+{{- end}}
+{{.Text 540 1172 28 936 "serif middle ink" .CoinNote}}
+{{.Text 640 1266 26 190 "medium end ink" .T.FactTokens}}
+{{.Text 826 1266 26 170 "medium end ink" .T.FactCost}}
+{{.Text 1008 1266 26 166 "medium end ink" .T.FactCache}}
+<path d="M72 1290H1008" stroke="#0a0a0b" stroke-width="3"/>
+{{- range $i, $m := .Models}}
+<circle cx="{{$.X 104}}" cy="{{$.At 1352 120 $i}}" r="32" fill="{{index $.TopicColors $i}}"/>
+{{$.Text 104 ($.At 1360 120 $i) 24 52 (print "black middle " (index $.MarkColors $i)) .Mark}}
+{{$.Text 152 ($.At 1364 120 $i) 36 296 "ink" .Name}}
+{{$.Text 640 ($.At 1366 120 $i) 40 178 "black end ink" .Tokens}}
+{{$.Text 826 ($.At 1366 120 $i) 40 170 "black end deep" .Cost}}
+{{$.Text 1008 ($.At 1366 120 $i) 40 166 "black end ink" .CacheHit}}
+<path d="M72 {{$.At 1410 120 $i}}H1008" stroke="#0a0a0b" stroke-width="2" opacity=".2"/>
+{{- end}}
+{{.Text 540 1846 24 936 "medium middle soft" .Estimate}}
+</svg>

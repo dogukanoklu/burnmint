@@ -205,13 +205,13 @@ func TestMintmarkImages(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	runFixture(t, "mintmark -f png,jpeg,gif -o "+dir) // fails unless all images have the right size
-	for pattern, want := range map[string]int{"*.png": 12, "*.jpeg": 12, "*.gif": 2} {
+	for pattern, want := range map[string]int{"*.png": 14, "*.jpeg": 14, "*.gif": 2} {
 		images, err := filepath.Glob(filepath.Join(dir, pattern))
 		if err != nil || len(images) != want {
 			t.Errorf("%d %s files, error %v; want %d", len(images), pattern, err, want)
 		}
 	}
-	data, err := os.ReadFile(filepath.Join(dir, "11-banknote.gif"))
+	data, err := os.ReadFile(filepath.Join(dir, "13-banknote.gif"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,8 +271,8 @@ func TestMintmarkWithoutBrowser(t *testing.T) {
 	if err != nil || !strings.Contains(warnings, "writing SVG files instead") {
 		t.Errorf("default format: error %v, warnings %q; want a note about SVG", err, warnings)
 	}
-	if files, _ := filepath.Glob(filepath.Join(dir, "*.svg")); len(files) != 12 {
-		t.Errorf("default format: %d SVG files, want 12", len(files))
+	if files, _ := filepath.Glob(filepath.Join(dir, "*.svg")); len(files) != 14 {
+		t.Errorf("default format: %d SVG files, want 14", len(files))
 	}
 
 	dir, _, err = mintmark("-f", "png")

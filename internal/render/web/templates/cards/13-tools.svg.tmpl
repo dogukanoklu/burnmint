@@ -1,0 +1,36 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#0a0a0b"/>
+{{template "header" (.Header "paper")}}
+{{.Text 72 236 56 936 "serif mint" .T.MintsKicker}}
+{{.Text 70 346 100 938 "black tight paper" .MintsTitle}}
+<g {{.Mirror}}>
+{{- range .Mints}}
+<g transform="translate({{.Offset}} 0)">
+<rect x="72" y="410" width="456" height="1130" rx="40" fill="#0F0F12" stroke="#1f2421" stroke-width="2"/>
+<g fill="{{.Color}}"><path d="M300 456L482 566H118Z"/><rect x="118" y="576" width="364" height="66"/><rect x="138" y="652" width="44" height="130"/><rect x="418" y="652" width="44" height="130"/><rect x="212" y="652" width="44" height="130"/><rect x="344" y="652" width="44" height="130"/><rect x="118" y="792" width="364" height="18"/><rect x="100" y="816" width="400" height="22"/></g>
+<circle cx="300" cy="524" r="26" fill="#0a0a0b"/><path transform="translate(300 524) scale(.1)" fill="#F3F4F6" d="M10-180C30-100 130-60 130 50 130 130 70 180 0 180-75 180-130 128-130 55-130 0-100-35-70-60-68-20-50 0-25 5-50-70-25-140 10-180Z"/>
+<path d="M112 1090H488M112 1320H488" stroke="#1f2421" stroke-width="3"/>
+</g>
+<rect x="{{printf "%.1f" .BarX}}" y="1590" width="{{printf "%.1f" .BarWidth}}" height="56" rx="6" fill="{{.Color}}"/>
+{{- end}}
+</g>
+{{- range $i, $m := .Mints}}
+{{- $c := .Class}}
+{{$.Text ($.At 300 480 $i) 622 38 340 "extra middle ink" .Title}}
+{{$.Text ($.At 112 480 $i) 906 30 376 "medium muted" $.T.FactTokens}}
+{{$.Text ($.At 110 480 $i) 996 92 378 (print "black tight " $c) .Tokens}}
+{{$.Text ($.At 112 480 $i) 1046 28 376 "medium paper" (print $.T.FactShare ": " .Share)}}
+{{$.Text ($.At 112 480 $i) 1146 30 376 "medium muted" $.Locale.Text.Sessions}}
+{{$.Text ($.At 110 480 $i) 1230 84 378 (print "black tight " $c) .Sessions}}
+{{$.Text ($.At 112 480 $i) 1278 28 376 "medium paper" .Turns}}
+{{$.Text ($.At 112 480 $i) 1378 30 376 "medium muted" $.TopModelTitle}}
+{{$.Text ($.At 111 480 $i) 1444 50 377 (print "black tight " $c) .Model}}
+{{$.Text ($.At 112 480 $i) 1492 28 376 "medium paper" .ModelTokens}}
+{{- if eq $i 0}}
+{{$.Text 72 1706 34 460 (print "black " $c) .Share}}
+{{- else}}
+{{$.Text 1008 1706 34 460 (print "black end " $c) .Share}}
+{{- end}}
+{{- end}}
+{{.Text 540 1826 44 936 "serif middle paper" .MintsRemark}}
+</svg>

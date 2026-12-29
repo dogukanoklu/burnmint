@@ -72,13 +72,18 @@ type cardHeader struct {
 	Position     string
 }
 
-// Header prepares the progress bar and the logo. The class is "paper" or "ink".
+// Header prepares the logo and the progress bar, or the period on cards that are
+// not part of the story. The class is "paper" or "ink".
 func (c cardView) Header(class string) cardHeader {
 	h := cardHeader{cardView: c, Class: class, Color: ink}
 	if class == "paper" {
 		h.Color = paper
 	}
 	h.Mark = svg(strings.Replace(brand.MonoMark, paper, h.Color, 1))
+	if c.Number > storyCards {
+		h.Position = c.Period
+		return h
+	}
 	for i := range storyCards {
 		opacity := 0.25
 		if i < c.Number {
@@ -157,6 +162,9 @@ func (cardView) AwardColors() []awardColors {
 // TopicColors returns the fill of each topic in charts.
 func (cardView) TopicColors() []string { return []string{"#4ADE80", "#FBBF24", "#2D4E2F", ink} }
 
+// MarkColors returns the text class on top of each topic color.
+func (cardView) MarkColors() []string { return []string{"ink", "ink", "paper", "paper"} }
+
 // MeterColors returns the fill of each meter on the persona card.
 func (cardView) MeterColors() []string { return []string{"#4ADE80", "#FBBF24", paper} }
 
@@ -169,5 +177,5 @@ func (c cardView) Rank(i int) string { return c.Locale.Number(int64(i + 1)) }
 // Bar returns the length of a ranking bar for a share between 0 and 1.
 func (cardView) Bar(fraction float64) float64 { return max(3, 872*fraction) }
 
-// RingSize returns the font size of the text around the coin.
-func (c cardView) RingSize() float64 { return fit(c.Ring, 44, 1975, "extra") }
+// RingSize returns the font size of the text around a coin.
+func (cardView) RingSize(ring string) float64 { return fit(ring, 44, 1975, "extra") }

@@ -1,0 +1,29 @@
+{{template "open" .}}
+<rect width="1080" height="1920" fill="#2D4E2F"/>
+{{template "header" (.Header "paper")}}
+{{.Text 72 236 60 936 "serif mint" .TopModelTitle}}
+{{.Text 70 360 118 938 "black tight paper" .TopModel.Name}}
+<g transform="translate(540 770) scale(.85)">
+<circle r="440" fill="none" stroke="#FBBF24" stroke-width="2" opacity=".5"/>
+<circle r="400" fill="#FBBF24"/>
+<circle r="378" fill="none" stroke="#0a0a0b" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 25.4"/>
+<path id="ring" fill="none" d="M0-316A316 316 0 1 1-.1-316"/>
+<text font-size="{{.RingSize .ModelRing}}" class="extra ink" direction="ltr"><textPath href="#ring" textLength="1975" lengthAdjust="spacing">{{.ModelRing}}</textPath></text>
+<circle r="272" fill="#F3F4F6"/>
+<circle r="246" fill="none" stroke="#0a0a0b" stroke-width="3"/>
+<path transform="translate(0 -150) scale(.3)" fill="#2D4E2F" d="M10-180C30-100 130-60 130 50 130 130 70 180 0 180-75 180-130 128-130 55-130 0-100-35-70-60-68-20-50 0-25 5-50-70-25-140 10-180Z"/>
+<path d="M-70 150H70" stroke="#FBBF24" stroke-width="12" stroke-linecap="round"/>
+</g>
+{{.Text 540 850 200 360 "black middle ink" .TopModel.Mark}}
+<g fill="#0a0a0b">
+{{- range .ModelFacts}}
+<rect x="{{$.At 72 480 .Column}}" y="{{$.At 1190 274 .Line}}" width="456" height="250" rx="36"/>
+{{- end}}
+</g>
+{{- range .ModelFacts}}
+{{$.Text ($.At 112 480 .Column) ($.At 1252 274 .Line) 32 376 "medium paper" .Title}}
+{{$.Text ($.At 110 480 .Column) ($.At 1348 274 .Line) 84 378 "black tight mint" .Value}}
+{{$.Text ($.At 112 480 .Column) ($.At 1402 274 .Line) 26 376 "medium muted" .Note}}
+{{- end}}
+{{.Text 540 1810 24 936 "medium middle paper" .Locale.Text.EstimateNote}}
+</svg>

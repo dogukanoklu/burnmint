@@ -96,8 +96,8 @@ func TestOutputIsSelfContained(t *testing.T) {
 	for _, lang := range i18n.Codes() {
 		d := testData(t, lang)
 		cards := renderCards(t, d)
-		if len(cards) != 12 {
-			t.Errorf("%s: %d cards, want 12", lang, len(cards))
+		if len(cards) != 14 {
+			t.Errorf("%s: %d cards, want 14", lang, len(cards))
 		}
 		outputs := map[string]string{"report.html": render(t, ReportHTML, d)}
 		outputs["index.html"] = render(t, func(w io.Writer, d Data) error { return MintmarkIndex(w, d, cards, []string{"png"}) }, d)
@@ -353,7 +353,7 @@ func TestBanknote(t *testing.T) {
 		}
 	}
 
-	note := renderCards(t, testData(t, "en"))[10]
+	note := renderCards(t, testData(t, "en"))[12]
 	frame := string(note.Frame(Loop / 2))
 	checkXML(t, frame)
 	if !note.Animated || !strings.Contains(frame, "--time: 2.000s") || strings.Contains(frame, "prefers-reduced-motion") {
@@ -366,7 +366,7 @@ func TestReportOpensGallery(t *testing.T) {
 	if n := strings.Count(out, `href="#mintmark"`); n != 3 { // the button and both banknotes
 		t.Errorf("%d links to the gallery, want 3", n)
 	}
-	if strings.Count(out, `<dialog class="gallery" id="mintmark"`) != 1 || strings.Count(out, `data-save="`) != 24 {
+	if strings.Count(out, `<dialog class="gallery" id="mintmark"`) != 1 || strings.Count(out, `data-save="`) != 28 {
 		t.Error("the report lacks the gallery or its save buttons")
 	}
 }
@@ -374,7 +374,7 @@ func TestReportOpensGallery(t *testing.T) {
 func TestGalleryLinksGIFOnlyForAnimatedCards(t *testing.T) {
 	d := testData(t, "en")
 	out := render(t, func(w io.Writer, d Data) error { return MintmarkIndex(w, d, renderCards(t, d), []string{"gif"}) }, d)
-	if strings.Contains(out, "01-intro.gif") || !strings.Contains(out, `href="11-banknote.gif"`) {
+	if strings.Contains(out, "01-intro.gif") || !strings.Contains(out, `href="13-banknote.gif"`) {
 		t.Error("the gallery links to missing GIF files")
 	}
 }
@@ -385,13 +385,13 @@ func TestBanknoteThemes(t *testing.T) {
 		d.Theme = theme
 		cards := renderCards(t, d)
 		for other, colors := range noteThemes {
-			for _, c := range cards[10:] {
+			for _, c := range cards[12:] {
 				if has := strings.Contains(string(c.SVG), ".accent { fill: "+colors.Accent); has != (other == theme) {
 					t.Errorf("%s in theme %d: contains accent %s: %v", c.Name, theme, colors.Accent, has)
 				}
 			}
 		}
-		if !strings.Contains(string(cards[11].SVG), `fill="`+want+`"`) {
+		if !strings.Contains(string(cards[13].SVG), `fill="`+want+`"`) {
 			t.Errorf("theme %d: no building has the color %s", theme, want)
 		}
 	}

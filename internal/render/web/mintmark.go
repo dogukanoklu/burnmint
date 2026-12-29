@@ -72,6 +72,15 @@ type cardView struct {
 	TurnsTitle, SummaryTitle, Activity, Leader, CostLabel, SavedLabel, Costliest string
 	Timeline                                                                     timeline
 
+	Period                   string // month or years, without the days
+	ModelRing, TopModelTitle string
+	TopModel                 modelView
+	ModelFacts               []award
+	Models                   []modelView
+	ModelsRemark, CoinNote   string
+	Mints                    []mintView // empty unless several tools were used
+	MintsTitle, MintsRemark  string
+
 	Note   banknote
 	Colors noteColors
 }
@@ -116,7 +125,8 @@ func MintmarkCards(d Data) ([]Card, error) {
 	}
 	t := view.T
 	var cards []Card
-	for i, c := range []struct{ name, title string }{ // the banknotes come last
+	type entry struct{ name, title string }
+	list := []entry{
 		{"01-intro", t.IntroTitle + " " + t.IntroAccent},
 		{"02-total", t.TotalKicker},
 		{"03-top-project", t.TopKicker},
@@ -127,9 +137,14 @@ func MintmarkCards(d Data) ([]Card, error) {
 		{"08-library", t.LibraryKicker},
 		{"09-share", t.ShareKicker},
 		{"10-summary", view.SummaryTitle},
-		{"11-banknote", t.NoteTitle},
-		{"12-banknote-back", view.Note.City},
-	} {
+		{"11-top-model", view.TopModelTitle},
+		{"12-models", t.ModelsTitle},
+	}
+	if len(view.Mints) > 0 {
+		list = append(list, entry{"13-tools", view.MintsTitle})
+	}
+	list = append(list, entry{"14-banknote", t.NoteTitle}, entry{"15-banknote-back", view.Note.City})
+	for i, c := range list {
 		note := strings.Contains(c.name, "banknote")
 		view.Number, view.Title = i+1, c.title
 		view.Width, view.Height = cardWidth, cardHeight
@@ -140,8 +155,10 @@ func MintmarkCards(d Data) ([]Card, error) {
 		if err := execute(&b, c.name+".svg.tmpl", view); err != nil {
 			return nil, err
 		}
+		// Without the card about tools, the banknotes move up by one.
+		name := fmt.Sprintf("%02d%s", view.Number, c.name[2:])
 		cards = append(cards, Card{
-			Name: c.name, Title: c.title, Width: view.Width, Height: view.Height, Animated: note, SVG: b.Bytes(),
+			Name: name, Title: c.title, Width: view.Width, Height: view.Height, Animated: note, SVG: b.Bytes(),
 		})
 	}
 	return cards, nil
@@ -211,7 +228,7 @@ func newCardView(d Data) (cardView, error) {
 	v := cardView{
 		Locale:        l,
 		T:             t,
-		Ring:          d.ring(),
+		Ring:          d.ring("MINTMARK"),
 		Total:         l.Headline(total),
 		TurnAverage:   l.Isolate("≈" + approximate(l, total/int64(max(1, sum.Turns)))),
 		Sessions:      l.Number(int64(sum.Sessions)),
@@ -262,6 +279,10 @@ func newCardView(d Data) (cardView, error) {
 	v.Timeline = newTimeline(d, topics)
 	v.addMeters(d, topics[0], hit)
 	v.addNote(d, topics)
+	v.Period = d.span(l.Month)
+	v.addTopModel(d)
+	v.addModels(d)
+	v.addMints(d)
 	return v, nil
 }
 
@@ -451,13 +472,13 @@ func donut(topics []topic, total int64) []arc {
 	return arcs
 }
 
-// ring returns the text around the coin. Letters on a curve are placed one by
-// one, which breaks joined scripts, so Sorani uses Latin text.
-func (d Data) ring() string {
-	l, name := d.Locale, d.Locale.Text.Cards.MintName
+// ring returns the text around a coin with the given name. Letters on a curve
+// are placed one by one, which breaks joined scripts, so the name must be Latin
+// and Sorani writes the month as a number.
+func (d Data) ring(name string) string {
+	l := d.Locale
 	month := func(t time.Time) string { return l.Upper(l.Month(t)) }
 	if l.RTL {
-		name = i18n.English.Text.Cards.MintName
 		month = func(t time.Time) string { return t.Format("2006-01") }
 	}
 	return "BURNMINT ✦ " + name + " ✦ " + d.span(month) + " ✦"
