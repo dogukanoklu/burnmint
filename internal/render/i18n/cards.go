@@ -152,13 +152,12 @@ var turkishCards = CardText{
 	Previous: "Önceki kart", Next: "Sonraki kart",
 }
 
-// Unconfirmed, for a native speaker to review: MintName and NoteDirector
-// ("darbxane" is in no dictionary consulted), NoteCache ("serteserûfkar" is
+// Unconfirmed, for a native speaker to review: NoteCache ("serteserûfkar" is
 // coined), GuessHint ("alîkarî" means help; WordPress has "şîret" for hint),
 // NoteMillions and NoteBillions (Wîkîferheng prefers "milyon" and "milyar"),
 // and the wordplay in RecordLabel, NoteDay, and SummaryLine1 and 2.
 var kurmanjiCards = CardText{
-	MintName: "DARBXANEYA TOKENAN", Others: "Yên din",
+	MintName: "DERBXANEYA TOKENAN", Others: "Yên din",
 	IntroTitle: "Tokenên te", IntroAccent: "çûn ku derê?", IntroHint: "Çîroka te amade ye, bikişîne →",
 	TotalKicker: "Şewata giştî", TotalVerb: "token te şewitandin.", PerTurn: "token ji bo her gerê",
 	TopKicker: "Hejmara te ya yekem, dîsa û dîsa", RecordLabel: "PLAKÊN BURNMINT",
@@ -199,8 +198,8 @@ var kurmanjiCards = CardText{
 	NoteBillions:       "MÎLYAR TOKEN",
 	NoteNight:          "Di destê çivîkên şevê de derbasdar e.",
 	NoteDay:            "Di destê tokenşewitînan de derbasdar e.",
-	NoteDirectorFormat: "%s, Rêveberê Darbxaneyê",
-	NoteDirector:       "Rêveberê Darbxaneyê",
+	NoteDirectorFormat: "%s, Rêveberê Derbxaneyê",
+	NoteDirector:       "Rêveberê Derbxaneyê",
 	NoteCache:          "Cache, Serteserûfkar",
 	CityOne:            "YEK AVAHÎ, YEK BAJAR",
 	CityTwo:            "DU AVAHÎ, YEK BAJAR",
