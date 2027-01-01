@@ -19,7 +19,6 @@ type Text struct {
 	MintmarkFormat string // %s is the year or range of years
 	ReportTitle    string
 
-	TokensBurned   string
 	APICost        string
 	CacheSaved     string
 	CacheSurcharge string // shown instead of CacheSaved if caching cost more
@@ -31,7 +30,6 @@ type Text struct {
 	TopSession     string
 	TopTurn        string
 	TopModel       string
-	TopTool        string
 	PeakContext    string
 	NoBadges       string
 	EstimateNote   string
@@ -46,7 +44,6 @@ type Text struct {
 	Live            string // switch for live updates
 	Disconnected    string
 	DailyUsage      string
-	WeeklyUsage     string
 	ShowTable       string
 	Badges          string
 	Sessions        string
@@ -57,17 +54,13 @@ type Text struct {
 	Tokens          string
 	Cost            string
 	Context         string
-	Details         string
 	CostliestTurns  string
-	NoCacheMisses   string
 
 	// Headings and labels of the dashboard.
 	Activity       string
-	Largest        string
 	ActiveDays     string
 	CurrentStreak  string
 	LongestStreak  string
-	Last24h        string
 	ProjectTrend   string
 	HourlyActivity string
 	Models         string
@@ -75,7 +68,6 @@ type Text struct {
 	Projects       string
 	Less           string
 	More           string
-	Metrics        string
 
 	// Filters and analyses of the report.
 	Source          string
@@ -128,7 +120,6 @@ var english = &Locale{
 	Text: Text{
 		MintmarkFormat:  "%s MINTMARK",
 		ReportTitle:     "Usage report",
-		TokensBurned:    "tokens burned",
 		APICost:         "API-equivalent cost",
 		CacheSaved:      "saved by cache",
 		CacheSurcharge:  "cache surcharge",
@@ -140,7 +131,6 @@ var english = &Locale{
 		TopSession:      "costliest session",
 		TopTurn:         "costliest turn",
 		TopModel:        "top model",
-		TopTool:         "top tool",
 		PeakContext:     "peak context",
 		NoBadges:        "No persona badges earned in this period.",
 		EstimateNote:    "Estimated at API prices, not an actual bill.",
@@ -153,7 +143,6 @@ var english = &Locale{
 		Live:            "Live",
 		Disconnected:    "Connection lost",
 		DailyUsage:      "Usage per day",
-		WeeklyUsage:     "Usage per week",
 		ShowTable:       "Show as table",
 		Badges:          "Persona badges",
 		Sessions:        "Sessions",
@@ -164,15 +153,11 @@ var english = &Locale{
 		Tokens:          "tokens",
 		Cost:            "cost",
 		Context:         "context",
-		Details:         "Show details",
 		CostliestTurns:  "Costliest turns",
-		NoCacheMisses:   "No cache misses.",
 		Activity:        "Activity",
-		Largest:         "Top projects",
 		ActiveDays:      "active days",
 		CurrentStreak:   "current streak",
 		LongestStreak:   "longest streak",
-		Last24h:         "last 24 hours",
 		ProjectTrend:    "Project activity",
 		HourlyActivity:  "Hours of the day",
 		Models:          "Models",
@@ -180,7 +165,6 @@ var english = &Locale{
 		Projects:        "Projects",
 		Less:            "less",
 		More:            "more",
-		Metrics:         "Details",
 		Source:          "source",
 		All:             "All",
 		AllProjects:     "All projects",
@@ -231,7 +215,6 @@ var turkish = &Locale{
 	Text: Text{
 		MintmarkFormat:  "%s ÖZETİ",
 		ReportTitle:     "Kullanım raporu",
-		TokensBurned:    "yakılan token",
 		APICost:         "API karşılığı maliyet",
 		CacheSaved:      "önbellek tasarrufu",
 		CacheSurcharge:  "önbellek ek ücreti",
@@ -243,7 +226,6 @@ var turkish = &Locale{
 		TopSession:      "en pahalı oturum",
 		TopTurn:         "en pahalı tur",
 		TopModel:        "en çok kullanılan model",
-		TopTool:         "en çok kullanılan araç",
 		PeakContext:     "en yüksek bağlam",
 		NoBadges:        "Bu dönemde rozet kazanılmadı.",
 		EstimateNote:    "API fiyatlarıyla yapılan tahmindir, gerçek fatura değildir.",
@@ -256,7 +238,6 @@ var turkish = &Locale{
 		Live:            "Canlı",
 		Disconnected:    "Bağlantı kesildi",
 		DailyUsage:      "Günlük kullanım",
-		WeeklyUsage:     "Haftalık kullanım",
 		ShowTable:       "Tablo olarak göster",
 		Badges:          "Kişilik rozetleri",
 		Sessions:        "Oturumlar",
@@ -267,15 +248,11 @@ var turkish = &Locale{
 		Tokens:          "token",
 		Cost:            "maliyet",
 		Context:         "bağlam",
-		Details:         "Ayrıntıları göster",
 		CostliestTurns:  "En pahalı turlar",
-		NoCacheMisses:   "Önbellek ıskası yok.",
 		Activity:        "Etkinlik",
-		Largest:         "Öne çıkan projeler",
 		ActiveDays:      "etkin gün",
 		CurrentStreak:   "güncel seri",
 		LongestStreak:   "en uzun seri",
-		Last24h:         "son 24 saat",
 		ProjectTrend:    "Proje etkinliği",
 		HourlyActivity:  "Günün saatleri",
 		Models:          "Modeller",
@@ -283,7 +260,6 @@ var turkish = &Locale{
 		Projects:        "Projeler",
 		Less:            "az",
 		More:            "çok",
-		Metrics:         "Ayrıntılar",
 		Source:          "kaynak",
 		All:             "Tümü",
 		AllProjects:     "Tüm projeler",
@@ -341,7 +317,6 @@ var kurmanji = &Locale{
 	Text: Text{
 		MintmarkFormat:  "KURTEYA %s",
 		ReportTitle:     "Rapora bikaranînê",
-		TokensBurned:    "tokenên şewitî",
 		APICost:         "mesref li gorî API'yê",
 		CacheSaved:      "teserûfa pêşbîrê",
 		CacheSurcharge:  "mesrefa zêde ya pêşbîrê",
@@ -353,7 +328,6 @@ var kurmanji = &Locale{
 		TopSession:      "danişîna herî biha",
 		TopTurn:         "gera herî biha",
 		TopModel:        "modela sereke",
-		TopTool:         "amûra sereke",
 		PeakContext:     "konteksta herî mezin",
 		NoBadges:        "Di vê demê de tu nîşan nehatin bidestxistin.",
 		EstimateNote:    "Li gorî bihayên API'yê texmîn e, ne fatûreya rastîn e.",
@@ -366,7 +340,6 @@ var kurmanji = &Locale{
 		Live:            "Zindî",
 		Disconnected:    "Girêdan qut bû",
 		DailyUsage:      "Bikaranîna rojane",
-		WeeklyUsage:     "Bikaranîna heftane",
 		ShowTable:       "Wek tablo nîşan bide",
 		Badges:          "Nîşanên kesayetiyê",
 		Sessions:        "Danişîn",
@@ -377,15 +350,11 @@ var kurmanji = &Locale{
 		Tokens:          "token",
 		Cost:            "mesref",
 		Context:         "kontekst",
-		Details:         "Hûrgiliyan nîşan bide",
 		CostliestTurns:  "Gerên herî biha",
-		NoCacheMisses:   "Windakirina pêşbîrê tune.",
 		Activity:        "Çalakî",
-		Largest:         "Projeyên sereke",
 		ActiveDays:      "rojên çalak",
 		CurrentStreak:   "rêza niha",
 		LongestStreak:   "rêza herî dirêj",
-		Last24h:         "24 saetên dawî",
 		ProjectTrend:    "Çalakiya projeyan",
 		HourlyActivity:  "Saetên rojê",
 		Models:          "Model",
@@ -393,7 +362,6 @@ var kurmanji = &Locale{
 		Projects:        "Proje",
 		Less:            "kêm",
 		More:            "zêde",
-		Metrics:         "Hûrgilî",
 		Source:          "çavkanî",
 		All:             "Hemû",
 		AllProjects:     "Hemû proje",
@@ -452,7 +420,6 @@ var sorani = &Locale{
 	Text: Text{
 		MintmarkFormat:  "پوختەی %s",
 		ReportTitle:     "ڕاپۆرتی بەکارهێنان",
-		TokensBurned:    "تۆکنی سووتاو",
 		APICost:         "تێچوو بەپێی نرخی API",
 		CacheSaved:      "پاشەکەوتی حەشارگە",
 		CacheSurcharge:  "تێچووی زیادەی حەشارگە",
@@ -464,7 +431,6 @@ var sorani = &Locale{
 		TopSession:      "گرانترین دانیشتن",
 		TopTurn:         "گرانترین گەڕ",
 		TopModel:        "بەکارهێنراوترین مۆدێل",
-		TopTool:         "بەکارهێنراوترین ئامراز",
 		PeakContext:     "گەورەترین کۆنتێکست",
 		NoBadges:        "لەم ماوەیەدا هیچ نیشانەیەک بەدەست نەهات.",
 		EstimateNote:    "بەپێی نرخی API خەمڵێنراوە، پسووڵەی ڕاستەقینە نییە.",
@@ -477,7 +443,6 @@ var sorani = &Locale{
 		Live:            "ڕاستەوخۆ",
 		Disconnected:    "پەیوەندی پچڕا",
 		DailyUsage:      "بەکارهێنانی ڕۆژانە",
-		WeeklyUsage:     "بەکارهێنانی هەفتانە",
 		ShowTable:       "وەک خشتە پیشانی بدە",
 		Badges:          "نیشانەکانی کەسایەتی",
 		Sessions:        "دانیشتنەکان",
@@ -488,15 +453,11 @@ var sorani = &Locale{
 		Tokens:          "تۆکن",
 		Cost:            "تێچوو",
 		Context:         "کۆنتێکست",
-		Details:         "وردەکارییەکان پیشان بدە",
 		CostliestTurns:  "گرانترین گەڕەکان",
-		NoCacheMisses:   "هیچ لەدەستدانێکی حەشارگە نییە.",
 		Activity:        "چالاکی",
-		Largest:         "پڕۆژە سەرەکییەکان",
 		ActiveDays:      "ڕۆژی چالاک",
 		CurrentStreak:   "زنجیرەی ئێستا",
 		LongestStreak:   "درێژترین زنجیرە",
-		Last24h:         "دوا 24 کاتژمێر",
 		ProjectTrend:    "چالاکیی پڕۆژەکان",
 		HourlyActivity:  "کاتژمێرەکانی ڕۆژ",
 		Models:          "مۆدێلەکان",
@@ -504,7 +465,6 @@ var sorani = &Locale{
 		Projects:        "پڕۆژەکان",
 		Less:            "کەم",
 		More:            "زۆر",
-		Metrics:         "وردەکارییەکان",
 		Source:          "سەرچاوە",
 		All:             "هەموو",
 		AllProjects:     "هەموو پڕۆژەکان",

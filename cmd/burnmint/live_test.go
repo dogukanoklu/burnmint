@@ -43,15 +43,13 @@ addEventListener('error', event => out.errors.push(event.message));
     }
     if (!sessionStorage.out) {
       const before = total();
-      const rows = () => document.querySelectorAll('#sessions > tbody').length;
+      const rows = () => document.querySelectorAll('#latest > li').length;
       out.rows = [rows()];
-      $('#sessions .toggle').click();
-      const focused = $('#sessions .toggle');
+      const focused = $('#latest button');
       focused.focus();
-      const card = $('#cards img').src;
       await ask('append');
       await until('update', () => total() !== before);
-      out.open = [document.querySelectorAll('.detail:not([hidden])').length, document.activeElement !== focused && document.activeElement.matches('#sessions .toggle')];
+      const kept = document.activeElement !== focused && document.activeElement.matches('#latest button');
       const cards = () => [...document.querySelectorAll('#cards img')].map(i => i.src).join();
       const old = cards();
       $('#share').click();
@@ -63,19 +61,24 @@ addEventListener('error', event => out.errors.push(event.message));
       await ask('append');
       await pause(1500);
       out.paused = [total() === paused, $('#live').getAttribute('aria-pressed')];
+      $('#latest button').click();
       $('#live').click();
       await until('resume', () => total() !== paused);
+      out.open = [$('#drawer').open, kept];
+      $('#drawer-close').click();
 
+      $('#filters').click();
       $('#project').click();
       const waiting = total();
       await ask('append');
       await pause(1500);
       out.menu = [total() === waiting, $('#project-menu').matches(':popover-open')];
       $('#project-menu').hidePopover();
+      $('#filters-popover').hidePopover();
       await until('closed menu', () => total() !== waiting);
       out.total = total();
       out.cost = $('#cost').textContent;
-      out.metrics = [...document.querySelectorAll('#metrics dd')].map(e => e.textContent);
+      out.turns = $('#turns-total').textContent;
 
       // A filter disappears with the last session of its project.
       location.hash = '#project=/dev/old';
@@ -137,8 +140,10 @@ func TestLivePage(t *testing.T) {
 			return
 		}
 		defer f.Close()
-		fmt.Fprintf(f, `{"type":"assistant","timestamp":"2026-12-%02dT10:00:00Z","message":{"id":"m%d","model":"claude-opus-5-6","content":[{"type":"tool_use","id":"t%d","name":"Tool%d"}],"usage":{"input_tokens":%d,"output_tokens":7}}}`+"\n",
-			turns, turns, turns, turns, 1000*turns)
+		// Recent turns, so that the page opens with everything on any date.
+		at := time.Now().Add(time.Duration(turns-10) * time.Minute).UTC().Format(time.RFC3339)
+		fmt.Fprintf(f, `{"type":"assistant","timestamp":%q,"message":{"id":"m%d","model":"claude-opus-5-6","content":[{"type":"tool_use","id":"t%d","name":"Tool%d"}],"usage":{"input_tokens":%d,"output_tokens":7}}}`+"\n",
+			at, turns, turns, turns, 1000*turns)
 	}
 	add(log("old"))
 	add(log("current"))
@@ -259,12 +264,8 @@ func TestLivePage(t *testing.T) {
 	if err := json.Unmarshal(body, &got); err != nil {
 		t.Fatalf("result %q: %v", body, err)
 	}
-	metrics, _ := got["metrics"].([]any)
-	if len(metrics) == 0 || metrics[0] != "5" {
-		t.Errorf("metrics = %v, want 5 turns", metrics)
-	}
 	for name, want := range map[string]any{
-		"errors": []any{}, "open": []any{1., true}, "paused": []any{true, "false"}, "menu": []any{true, true},
+		"errors": []any{}, "open": []any{true, true}, "turns": "5", "paused": []any{true, "false"}, "menu": []any{true, true},
 		"rows": []any{2., 1.}, "hash": "", "midnight": []any{1., "true"}, "comparison": []any{false, true}, "restarted": []any{"true", false}, "lost": cfg.locale.Text.Disconnected, "total": total, "cost": cost,
 	} {
 		if fmt.Sprint(got[name]) != fmt.Sprint(want) {

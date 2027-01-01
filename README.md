@@ -137,12 +137,14 @@ burnmint report --open               # burnmint-report.html, opened in the brows
 burnmint report --lang kmr           # en, tr, kmr, or ckb
 ```
 
-The report is one HTML file that works offline. It shows usage over time, by
-project, model, tool, and hour, cache efficiency, context sizes, the costliest
-turns, and the details of each session. Click a project, a model, a day, or one
-of the compared sources to filter the page. The address keeps the filters, so
-you can bookmark a view. Badges follow only the source, and the cards always
-cover the whole report.
+The report is one HTML file that works offline. It has four views: an overview
+with usage over time, projects, models, and tools; the sessions and the
+costliest turns; activity by day and hour; and cache efficiency and context
+sizes. It opens with the last 30 days, compared with the 30 before, and the
+period button shows any other range. Click a project, a model, or a day to
+filter the page. The address keeps the view and the filters, so you can bookmark
+them. Badges follow only the source, and the cards always cover the whole
+report.
 
 The set has 15 cards if you used both Claude Code and Antigravity, because one
 card compares the two tools, and 14 otherwise.

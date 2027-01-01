@@ -5,7 +5,7 @@ Applies to the shareable `mintmark` cards and the static HTML `report` (`interna
 ## 1. Visual Direction
 - **Aesthetic:** Minimal, crisp, engineering-focused, data-dense.
 - **Report:** between a developer tool and a consumer app, like Linear, Raycast, or Vercel: cards on a dark page, hairline borders, and color only for data, state, and focus.
-- **Layout:** sharp alignment on a grid, with one prominent number at the top.
+- **Layout:** sharp alignment on a grid, with the key figures in one low row at the top, so that the chart is visible without scrolling.
 - **Avoid:** Gradients, heavy shadows (only popovers and tooltips have one), decorative grids and rules, neon glow clutter, stock illustrations, generic marketing copy.
 
 ## 2. Color Palette
@@ -24,6 +24,7 @@ Applies to the shareable `mintmark` cards and the static HTML `report` (`interna
 | `text-muted` | `#9CA3AF` | Labels, units, timestamps |
 
 ## 3. Typography
+- **Headline figures of the report:** heavy sans-serif with tabular figures.
 - **Numbers / Metrics / Code:** Monospace (`ui-monospace`, `JetBrains Mono`, `Cascadia Code`, `monospace`) with `font-variant-numeric: tabular-nums`.
 - **Headings / Body:** Clean sans-serif (`Inter`, system-ui, sans-serif).
 - **Mintmark cards:** `Poppins` (900 for titles), `Lora` italic for asides, and `Space Mono` for receipts, each with system fallbacks. Fonts are not embedded, so text shrinks to fit an estimated width.
@@ -71,21 +72,20 @@ Evaluate in priority order (or display primary + secondary tags):
 - `Sprint Burner` — single-day spend exceeds 40% of the period total, with at least 2 active days
 
 ## 6. Report Components
-- **Header:** logo, time of the report, and the `MintMark` button. A live report (`live`) also has a switch for live updates, with a mint dot while on, gray while off, and amber if the connection is lost. Updates keep filters, open sessions, scroll positions, and the focus, and wait while a menu is open. Nothing else on the page shows or promotes the cards.
-- **Footer:** opens with the milled edge of a coin: one groove per day for 120 days (60 on narrow screens) up to the last active one, in the heat levels. It follows the filters and is decoration, so it has no labels or tooltips. Below are the mark with the version, the note on estimates, and a link to the repository, the only one that leaves the page. It loads nothing until it is clicked and sends no referrer.
-- **Filters:** a sticky bar with source (if there are several), period, dates, project, and model. All sections follow it, except the mintmark cards. Badges follow only the source.
+- **Header:** one sticky row with the logo, the views (Overview, Sessions, Activity, Cache and context), the period, the filters, and the `MintMark` button. A live report (`live`) also has a switch for live updates, with a mint dot while on, gray while off, and amber if the connection is lost. Updates keep filters, the open session, scroll positions, and the focus, and wait while a menu is open. Nothing else on the page shows or promotes the cards.
+- **Footer:** opens with the milled edge of a coin: one groove per day for 120 days (60 on narrow screens) up to the last active one, in the heat levels. It follows the filters and is decoration, so it has no labels or tooltips. Below are the mark with the version, the time of the report, the note on estimates, and a link to the repository, the only one that leaves the page. It loads nothing until it is clicked and sends no referrer.
+- **Filters:** the period button offers the last 7, 30, and 90 days, everything, and any range in one popover. Source (if there are several), project, and model are behind one button, which counts the active ones. Each active one is also a chip below the header, removed with one click; without filters the row takes no space. The page opens with the last 30 days if there is something older and newer to compare. All views follow the filters, except the mintmark cards. Badges follow only the source.
 - **Controls:** no native selects, date inputs, or `title` tooltips, because the browser draws them in its own style and language. `templates/controls.js` has the dropdown, the date range picker, and the tooltip. It knows nothing about usage data. All of them work with the keyboard.
-- **Headline:** one card with the exact token total and the period, and blocks for cost, cache savings, hit rate, and the last 24 hours.
-- **Sources compared:** one panel per tool, only if the report covers several. A click selects the tool.
-- **Dashboard:** a grid of cards: top projects, activity calendar with streaks, daily usage (tokens, cost, or turns, stacked by model or source), models, tools, projects by day, and a grid of weekdays and hours. Projects, models, and days filter the page on click.
-- **Cache and context:** token mix, hit rate over time, turns by context size (amber from 150k, danger from 300k), and the largest contexts.
-- **Costliest turns:** the top ten, linked to their sessions.
+- **Tiles:** tokens, cost, cache savings, hit rate, and turns in one row, with the change against the period before. Tokens are mint and cost amber, with a coin in the corner; the other three are plain. A click makes a tile the metric of the chart and the rankings, and fills it.
+- **Overview:** the chart (stacked by model or source, with the period before behind it, and a table view), four highlights (busiest day, costliest session and turn, largest context), and cards for projects, models, latest sessions, and tools. Days, projects, and models filter on click.
+- **Sessions:** a sortable and searchable table and the ten costliest turns. A click on a session opens a drawer with its context over time, compactions (dashed line) and cache misses (amber square), models, tools, costliest turns, and cache misses, which steps through the list.
+- **Activity:** the calendar with streaks, the grid of weekdays and hours, projects by day, and badges.
+- **Cache and context:** token mix, hit rate over time, turns by context size (amber from 150k, danger from 300k), the largest contexts, and, with several tools, a table that compares them.
 - **Charts:** inline SVG on one axis, always left to right. Tooltips are above the mark, or below it without space, and never leave the window. The daily chart also has a table view.
-- **Series colors:** mint, amber, and white for the three largest models of the selected source, gray for all others. They do not change with the other filters. Keep the gap between segments, because mint and amber are close for some color-blind readers.
+- **Series colors:** three colors for the three largest models of the selected source, and gray for all others: shades of mint on the overview, shades of amber there while the metric is money, and mint, amber, and white on the other views. They do not change with the other filters. Keep the gap between segments.
 - **Heat levels:** five steps from `#17191b` to mint.
 - **Persona badges:** artwork from `assets/brand/badges/`, one SVG per badge. Badges that are not earned are dimmed.
 - **Tables:** numbers in mono at the end of the column, hairlines between rows, and a sticky header.
-- **Sessions table:** sortable and searchable, in a container that scrolls on its own. A click on a row opens its details, which show the context over time with compactions (dashed line) and cache misses (amber square), models, tools, costliest turns, and cache misses.
 
 ## 7. Output Rules
 - **Zero external runtime assets:** inline all CSS, SVG, and scripts, so every file works offline. Only the page of `live` makes requests, and only to its own local server.
@@ -96,7 +96,7 @@ Evaluate in priority order (or display primary + secondary tags):
 
 ## 8. Languages and Direction
 **Right to left (`ckb`)**
-- **Mirrored:** page layout, filter bar, popovers, the date picker, tables, ranking bars, arrows, and the cards, including their progress bars, timeline, and both sides of the banknote. In CSS use logical properties (`margin-inline`, `text-align: start`); on cards place text with `.Text` and shapes in a group with `.Mirror`.
+- **Mirrored:** page layout, header, popovers, the drawer, the date picker, tables, ranking bars, arrows, and the cards, including their progress bars, timeline, and both sides of the banknote. In CSS use logical properties (`margin-inline`, `text-align: start`); on cards place text with `.Text` and shapes in a group with `.Mirror`.
 - **Not mirrored:** chart axes (time and values run left to right), heatmaps, clocks, and logos.
 - **Always left to right:** numbers, prices, percentages, dates, model names, IDs, and paths. Isolate them, so that `~`, `$`, `%`, and `-` stay on the correct side.
 - **Alignment:** text aligns to the start and numbers to the end of a column. Long paths lose their beginning, not the folder name.

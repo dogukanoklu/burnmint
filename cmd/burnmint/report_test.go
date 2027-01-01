@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -62,6 +61,49 @@ func loadPage(t *testing.T, browser, path, hash string) string {
 	return page.String()
 }
 
+// runScript adds script to the page at path, opens it at hash, and decodes what
+// the script reports.
+func runScript(t *testing.T, browser, path, hash, script string, result any) {
+	t.Helper()
+	page, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	document := strings.Replace(string(page), "</body>", "<script>{"+script+"}</script></body>", 1)
+	if err := os.WriteFile(path, []byte(document), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, out, found := strings.Cut(loadPage(t, browser, path, hash), `<pre id="result">`)
+	out, _, _ = strings.Cut(out, "</pre>")
+	if err := json.Unmarshal([]byte(html.UnescapeString(out)), result); !found || err != nil {
+		t.Fatalf("no result (%v)", err)
+	}
+}
+
+// figureScript reads the figures of all views. The names of the labels are the
+// ones of the language of the page.
+const figureScript = `
+const $ = selector => document.querySelector(selector);
+const out = {};
+const pairs = (selector, name, value) => {
+  for (const e of document.querySelectorAll(selector)) out[e.querySelector(name).textContent] ??= e.querySelector(value).textContent;
+};
+const start = location.hash;
+const visit = view => { location.hash = start + '&view=' + view; dispatchEvent(new HashChangeEvent('hashchange')); };
+for (const id of ['total', 'cost', 'saved', 'hit', 'turns-total']) out[id] = $('#' + id).textContent;
+pairs('.highlight', '.label', 'b');
+visit('sessions');
+out['session-count'] = $('#session-count').textContent;
+visit('activity');
+pairs('#activity > div', 'dt', 'dd');
+visit('cache');
+pairs('#context-stats > div', 'dt', 'dd');
+pairs('.mix-list > div', 'span', 'b');
+const result = document.createElement('pre');
+result.id = 'result';
+result.textContent = JSON.stringify(out);
+document.body.append(result);`
+
 // The script of the report repeats the sums and number formats of the Go
 // packages. This test compares its results with theirs.
 func TestReportScript(t *testing.T) {
@@ -72,8 +114,6 @@ func TestReportScript(t *testing.T) {
 	if err != nil {
 		t.Skip(err)
 	}
-	element := regexp.MustCompile(`id="(total|cost|saved|hit|session-count)"[^>]*>([^<]*)<`)
-	stat := regexp.MustCompile(`<dt>([^<]*)</dt><dd[^>]*>([^<]*)</dd>`)
 
 	for _, tt := range []struct{ lang, args, hash string }{
 		{"en", "", ""},
@@ -104,29 +144,22 @@ func TestReportScript(t *testing.T) {
 			want := map[string]string{
 				"total": l.Number(sum.Usage.Total()), "cost": l.Cost(sum.Cost), "saved": l.Saved(sum.Cost),
 				"hit": l.Percent(analytics.CacheHitPercent(sum.Usage)), "session-count": l.Number(int64(sum.Sessions)),
-				l.Text.Turn.Other: l.Number(int64(sum.Turns)), l.Text.PeakContext: l.Short(sum.PeakContext),
+				"turns-total": l.Number(int64(sum.Turns)), l.Text.PeakContext: l.Short(sum.PeakContext),
 				l.Text.CacheMisses: l.Number(int64(sum.CacheMisses)), l.Text.Output: l.Short(sum.Usage.OutputTokens),
 				l.Text.ActiveDays: l.Number(int64(len(sum.Days))),
 			}
 
-			dir := t.TempDir()
-			path := filepath.Join(dir, "report.html")
+			path := filepath.Join(t.TempDir(), "report.html")
 			if code := run(t.Context(), strings.Fields("report --lang "+tt.lang+" "+fixtureLogs+" -o "+path), io.Discard, io.Discard); code != exitOK {
 				t.Fatalf("report: exit code %d", code)
 			}
-			page := html.UnescapeString(loadPage(t, browser, path, tt.hash))
-			got := map[string]string{}
-			for _, m := range element.FindAllStringSubmatch(page, -1) {
-				got[m[1]] = m[2]
+			// The page opens with the last days; the command covers everything.
+			hash := "period=all"
+			if tt.hash != "" {
+				hash += "&" + tt.hash
 			}
-			_, activity, _ := strings.Cut(page, `id="activity"`)
-			activity, _, _ = strings.Cut(activity, `</dl>`)
-			_, metrics, _ := strings.Cut(page, `id="metrics"`)
-			for _, m := range stat.FindAllStringSubmatch(activity+metrics, -1) {
-				if _, ok := got[m[1]]; !ok {
-					got[m[1]] = m[2]
-				}
-			}
+			var got map[string]string
+			runScript(t, browser, path, hash, figureScript, &got)
 			for name, value := range want {
 				if got[name] != value {
 					t.Errorf("%s = %q, want %q", name, got[name], value)
@@ -182,33 +215,45 @@ const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
 const text = selector => all(selector).map(e => e.textContent);
 const visit = hash => { location.hash = hash; dispatchEvent(new HashChangeEvent('hashchange')); };
-const filters = () => [$('#controls [data-provider][aria-pressed=true]')?.dataset.provider, $('#project').value, $('#model').value, $('#from').value, $('#to').value].join('|')
-  + ($('#reset').hidden ? '' : ' active') + ($('#analysis').hidden ? ' empty' : '');
+const filters = () => [$('#provider').value, $('#project').value, $('#model').value, $('#from').value, $('#to').value].join('|')
+  + ($('#chips').hidden ? '' : ' active') + ($('#no-matches').hidden ? '' : ' empty');
 const click = selector => { const e = $(selector); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
 const lit = selector => all(selector + ' rect').filter(r => !r.classList.contains('h0')).length;
-const out = { errors: [] };
+const choose = (id, option) => { $('#' + id).click(); $('#' + id + '-menu .option:nth-child(' + option + ')').click(); };
+const out = { errors: [], overflow: [], unnamed: [] };
+// check looks at the open view.
+const check = () => {
+  if (document.documentElement.scrollWidth > innerWidth) out.overflow.push(location.hash);
+  // The drawer names its buttons when it opens.
+  out.unnamed.push(...all('button, a, input, select').filter(e => !e.closest('#drawer:not([open])')).filter(e => !(e.textContent.trim() || e.getAttribute('aria-label') || e.labels?.length || e.querySelector('img[alt]'))).map(e => e.outerHTML.slice(0, 80)));
+};
 addEventListener('error', event => out.errors.push(event.message));
 try {
-  out.rows = all('#sessions > tbody > tr:first-child').map(row => [...row.children].map(c => c.textContent));
+  out.opened = [filters(), $('#total').textContent];
+  visit('#period=all&view=sessions');
+  check();
+  out.rows = all('#session-list tbody tr').map(row => [...row.children].map(c => c.textContent));
+
+  visit('#period=all');
+  check();
   out.weeks = all('#usage .day').length;
-  out.weekly = $('#usage-title').textContent;
   out.partial = $('#cost').textContent;
-  out.overflow = document.documentElement.scrollWidth > innerWidth;
-  out.unnamed = all('button, a, input, select').filter(e => !(e.textContent.trim() || e.getAttribute('aria-label') || e.labels?.length || e.querySelector('img[alt]'))).map(e => e.outerHTML.slice(0, 80));
 
   visit('#from=2026-03-01');
-  out.daily = $('#usage-title').textContent;
-  out.streaks = text('#activity dd').slice(0, 3);
-  out.days = all('#usage .day').map(g => g.querySelectorAll('path').length);
+  out.streaksDays = all('#usage .day').map(g => g.querySelectorAll('path').length);
   out.series = [...new Set(all('#usage .day path').map(p => p.getAttribute('class')))].sort();
-  out.legend = text('#usage-legend bdi');
-  const cells = all('#calendar rect');
-  out.calendar = [cells.length, lit('#calendar'), Number(cells.at(-1).getAttribute('y'))];
-  out.levels = cells.slice(-7).map(c => c.classList[0]);
+  out.legend = text('#usage-legend > span');
   const grooves = all('#edge i').map(i => i.className);
   out.edge = [grooves.length, ...grooves.slice(-7)];
+  visit('#from=2026-03-01&view=activity');
+  check();
+  out.streaks = text('#activity dd').slice(0, 3);
+  const cells = all('#calendar rect');
+  out.calendar = [cells.length, lit('#calendar')];
+  out.levels = cells.slice(-7).map(c => c.classList[0]);
   out.trend = [all('#trend rect').length, lit('#trend')];
   out.hours = [all('#hours rect').length, lit('#hours')];
+
   visit('#from=2026-03-01&to=2026-03-02');
   click('[data-metric=turns]');
   out.turnTicks = text('#usage .tick').filter(v => /[.,]/.test(v));
@@ -218,11 +263,14 @@ try {
   out.sources = text('#usage-legend bdi');
   click('[data-stack=model]');
 
-  visit('#from=2026-03-01&to=2026-03-03');
+  visit('#from=2026-03-01&to=2026-03-03&view=activity');
   out.pastStreaks = text('#activity dd').slice(0, 3);
   visit('#model=gemini-3.5-flash');
-  out.unpriced = [$('#cost').textContent, $('#saved').textContent, text('#models .note')[0]];
-  visit('#model=gemini-3.1-pro');
+  click('[data-metric=cost]');
+  out.unpriced = [$('#cost').textContent, $('#saved').textContent, $('#models .value').textContent];
+  click('[data-metric=tokens]');
+  visit('#model=gemini-3.1-pro&view=cache');
+  check();
   out.misses = text('#context-stats dd')[3];
 
   out.filters = {};
@@ -232,16 +280,23 @@ try {
   }
   out.hashless = $('#total').textContent;
   click('#projects button');
-  out.clicked = [filters(), $('#projects button').getAttribute('aria-pressed'), decodeURIComponent(location.hash)];
-  click('#controls [data-provider=antigravity]');
+  out.clicked = [filters(), $('#projects button').getAttribute('aria-pressed'), decodeURIComponent(location.hash), text('#chip-list bdi')];
+  click('#chip-list .chip');
+  out.removed = [filters(), location.hash];
+  choose('provider', 2);
   out.switched = filters();
+  visit(location.hash + '&view=cache');
   click('#comparison [aria-pressed=true]');
   out.released = filters();
+  visit('#');
   $('#project').click();
   out.options = text('#project-menu .label').length;
   $('#project-menu .option:nth-child(2)').click();
-  out.chosen = [filters(), $('#project').textContent, $('#project-menu').matches(':popover-open')];
+  out.chosen = [filters(), $('#project .value-label').textContent, $('#project-menu').matches(':popover-open')];
   $('#reset').click();
+  $('#range').click();
+  click('[data-days="7"]');
+  out.preset = [filters(), $('#range-popover').matches(':popover-open')];
   $('#range').click();
   for (const day of ['2026-03-04', '2026-03-02']) $('[data-day="' + Date.parse(day) / 864e5 + '"]').click();
   out.picked = filters();
@@ -257,11 +312,13 @@ try {
   out.dialog.push($('#mintmark').open, $('#card-name').textContent);
   $('#mintmark .close').click();
   out.dialog.push($('#mintmark').open);
+  visit('#period=all&view=sessions');
   $('#filter').value = '<IMG';
   $('#filter').dispatchEvent(new Event('input'));
   out.found = $('#session-count').textContent;
-  click('#sessions .toggle');
-  out.detail = text('#sessions .detail .pairs bdi');
+  click('#session-list tbody tr');
+  out.detail = text('#drawer .pairs bdi');
+  check();
   for (const e of all('[data-tip]')) e.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
   out.images = all('img').filter(i => !i.src.startsWith('data:')).length;
 } catch (error) { out.errors.push(String(error)); }
@@ -292,17 +349,11 @@ func TestReportPage(t *testing.T) {
 				t.Fatal(err)
 			}
 			path := filepath.Join(t.TempDir(), "report.html")
-			document := strings.Replace(page.String(), "</body>", "<script>{"+pageScript+"}</script></body>", 1)
-			if err := os.WriteFile(path, []byte(document), 0o600); err != nil {
+			if err := os.WriteFile(path, page.Bytes(), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			content := loadPage(t, browser, path, "")
-			_, result, found := strings.Cut(content, `<pre id="result">`)
-			result, _, _ = strings.Cut(result, "</pre>")
 			var got map[string]any
-			if err := json.Unmarshal([]byte(html.UnescapeString(result)), &got); !found || err != nil {
-				t.Fatalf("no result (%v)", err)
-			}
+			runScript(t, browser, path, "", pageScript, &got)
 
 			// Each session must show the same numbers as in Go.
 			var rows [][]string
@@ -311,34 +362,43 @@ func TestReportPage(t *testing.T) {
 				if s.Provider == "claude" {
 					title = d.Providers[1].Title
 				}
+				parts := strings.FieldsFunc(s.Project, func(r rune) bool { return r == '/' || r == '\\' })
+				folder := []rune(parts[len(parts)-1])
+				if len(folder) > 32 {
+					folder = append(folder[:31], '…')
+				}
 				rows = append(rows, []string{
-					"", l.Time(s.LastActiveAt), s.ID[:8], title, s.Project, l.Number(int64(len(s.Turns))), l.Short(s.PeakContext),
-					l.Percent(analytics.CacheHitPercent(s.Usage)), l.Number(int64(s.CacheMisses)), l.Number(0), l.Short(s.Usage.Total()), l.Cost(s.Cost),
+					string(folder) + s.ID[:8], l.Time(s.LastActiveAt), title, s.Turns[0].Model, l.Number(int64(len(s.Turns))), l.Short(s.PeakContext),
+					l.Percent(analytics.CacheHitPercent(s.Usage)), l.Short(s.Usage.Total()), l.Cost(s.Cost),
 				})
 			}
 			number := func(n int64) string { return l.Number(n) }
 			days := func(n int) string { return l.Count(n, l.Text.Day) }
+			// The session of the year before is not part of the last 30 days.
+			recent := number(d.Summary.Usage.Total() - 10)
+			const month = "|||2026-02-07|"
 			for name, want := range map[string]any{
-				"errors": []string{}, "injected": 0, "images": 0, "overflow": false, "unnamed": []string{},
-				"rows": rows, "partial": l.Cost(d.Summary.Cost), "weekly": l.Text.WeeklyUsage, "weeks": 53, "daily": l.Text.DailyUsage,
+				"errors": []string{}, "injected": 0, "images": 0, "overflow": []string{}, "unnamed": []string{},
+				"opened": []string{month, recent}, "rows": rows, "partial": l.Cost(d.Summary.Cost), "weeks": 53,
 				"streaks": []string{number(5), days(2), days(3)}, "pastStreaks": []string{number(3), days(0), days(3)},
-				// Every day is one bar on a hover area. The last one stacks two models.
-				"days": []int{1, 1, 1, 0, 0, 1, 2}, "series": []string{"s0", "s1", "s2", "s3"},
-				"legend":   []string{"claude-sonnet-5-6", "claude-opus-5-6", "gemini-3.8-flash", "gemini-3.1-pro, gemini-3.5-flash, " + hostile},
-				"calendar": []int{29*7 + 6, 5, 20 + 5*15}, "levels": []string{"h4", "h1", "h4", "h0", "h0", "h1", "h1"},
+				// One bar for each day up to today. The seventh stacks two models.
+				"streaksDays": []int{1, 1, 1, 0, 0, 1, 2, 0}, "series": []string{"s0", "s1", "s2", "s3"},
+				"legend":   []string{"claude-sonnet-5-6", "claude-opus-5-6", "gemini-3.8-flash", l.Text.Cards.Others},
+				"calendar": []int{53 * 7, 6}, "levels": []string{"h1", "h4", "h0", "h0", "h1", "h1", "h0"},
 				"edge":  []any{120, "h4", "h1", "h4", "h0", "h0", "h1", "h1"},
 				"trend": []int{3 * 30, 5}, "hours": []int{7 * 24, 5}, "turnTicks": []string{}, "sources": []string{"Antigravity", "Claude Code"},
 				"unpriced": []string{l.Isolate("n/a"), l.Isolate("n/a"), l.Isolate("n/a")}, "misses": number(1),
 				"filters": map[string]string{
-					"#provider=toString": "||||", "#from=2026-02-31&to=x": "||||", "#project=nope&model=nope": "||||",
-					"#provider=claude&project=%2Fdev%2Ftide":      "claude|||| active",
-					"#provider=antigravity&project=%2Fdev%2Ftide": "antigravity|/dev/tide||| active",
-					"#mintmark": "antigravity|/dev/tide||| active", "#": "||||",
+					"#provider=toString": month, "#from=2026-02-31&to=x": month, "#project=nope&model=nope": month,
+					"#provider=claude&project=%2Fdev%2Ftide":      "claude" + month + " active",
+					"#provider=antigravity&project=%2Fdev%2Ftide": "antigravity|/dev/tide||2026-02-07| active",
+					"#mintmark": "antigravity|/dev/tide||2026-02-07| active", "#": month,
 				},
-				"hashless": number(d.Summary.Usage.Total()), "clicked": []string{"|/dev/app||| active", "true", "#project=/dev/app"},
-				"switched": "antigravity|||| active", "released": "||||", "options": 5,
-				"chosen": []any{"|/dev/app||| active", "app", false}, "picked": "|||2026-03-02|2026-03-04 active",
-				"typed":  []string{"|||2026-03-02|2026-03-04 active", "|||2026-03-04|2026-03-06 active"},
+				"hashless": recent, "clicked": []any{"|/dev/app||2026-02-07| active", "true", "#project=/dev/app", []string{"app"}},
+				"removed": []string{month, ""}, "switched": "claude" + month + " active", "released": month, "options": 5,
+				"chosen": []any{"|/dev/app||2026-02-07| active", "app", false}, "preset": []any{"|||2026-03-02|", false},
+				"picked": "|||2026-03-02|2026-03-04",
+				"typed":  []string{"|||2026-03-02|2026-03-04", "|||2026-03-04|2026-03-06"},
 				"native": 0, "dialog": []any{false, true, l.Text.Cards.ShareKicker, false}, "found": number(1), "detail": []string{hostile, hostile},
 			} {
 				wantJSON, err := json.Marshal(want)

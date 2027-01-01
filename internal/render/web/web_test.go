@@ -296,7 +296,7 @@ func TestReportSourceFilter(t *testing.T) {
 	}
 	d.Providers = append(d.Providers, Provider{Name: "antigravity", Title: "Antigravity"})
 	out := render(t, ReportHTML, d)
-	for _, want := range []string{comparison, `data-provider="antigravity"`, "Claude Code &#43; Antigravity"} {
+	for _, want := range []string{comparison, `id="provider"`, "Claude Code &#43; Antigravity"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("a report of two sources lacks %q", want)
 		}

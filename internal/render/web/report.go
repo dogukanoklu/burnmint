@@ -8,7 +8,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/dogukanoklu/burnmint/assets/brand"
@@ -27,7 +26,6 @@ type reportView struct {
 	Style     template.CSS
 	Script    template.JS
 	Wordmark  template.HTML
-	Source    string
 	Providers []Provider
 	Period    string
 	Generated string
@@ -35,7 +33,7 @@ type reportView struct {
 	Presets   []preset
 
 	Total, Cost, Saved, HitRate string // headline
-	SavedLabel, SavedClass      string
+	SavedLabel                  string
 
 	Live     bool
 	Partial  bool
@@ -127,10 +125,6 @@ func ReportHTML(w io.Writer, d Data) error {
 	if err != nil {
 		return err
 	}
-	var titles []string
-	for _, p := range d.Providers {
-		titles = append(titles, p.Title)
-	}
 	view := reportView{
 		Locale:    l,
 		Text:      text,
@@ -138,7 +132,6 @@ func ReportHTML(w io.Writer, d Data) error {
 		Style:     template.CSS(style),
 		Script:    template.JS(script),
 		Wordmark:  svg(brand.AnimatedWordmark),
-		Source:    strings.Join(titles, " + "),
 		Providers: d.Providers,
 		Period:    d.period(),
 		Generated: l.Time(d.Generated.In(d.Location)),
@@ -148,7 +141,6 @@ func ReportHTML(w io.Writer, d Data) error {
 		Cost:       l.Cost(sum.Cost),
 		HitRate:    l.Percent(analytics.CacheHitPercent(sum.Usage)),
 		SavedLabel: text.CacheSaved,
-		SavedClass: "mint",
 
 		Live:    d.Live != nil,
 		Partial: sum.Cost.Partial(),
@@ -162,7 +154,7 @@ func ReportHTML(w io.Writer, d Data) error {
 	saving := sum.Cost
 	if saving.CacheSaved < 0 {
 		saving.CacheSaved = -saving.CacheSaved
-		view.SavedLabel, view.SavedClass = text.CacheSurcharge, "amber"
+		view.SavedLabel = text.CacheSurcharge
 	}
 	view.Saved = l.Saved(saving)
 
