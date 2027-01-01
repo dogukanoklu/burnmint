@@ -15,7 +15,11 @@ func helpText(name string) string {
 		overview(&b)
 		return b.String()
 	}
-	fmt.Fprintf(&b, "%s.\n\nUsage:\n  burnmint %s [flags]\n\nFlags:\n", cmd.summary, cmd.name)
+	usage := cmd.name
+	if cmd.name == "config" {
+		usage += " " + configArgs
+	}
+	fmt.Fprintf(&b, "%s.\n\nUsage:\n  burnmint %s [flags]\n\nFlags:\n", cmd.summary, usage)
 	for _, specific := range []bool{true, false} {
 		for _, o := range options {
 			if o.appliesTo(name) && (len(o.commands) > 0) == specific {

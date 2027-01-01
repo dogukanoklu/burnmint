@@ -102,11 +102,21 @@ burnmint live --open -i 10       # look for changes every 10 seconds instead of 
 only what was added. The **Live** switch in the header pauses the updates. While
 it is off, or the tab is in the background, `burnmint` does not touch the disk.
 
-The page is available only on your computer, at an address with a random key
-that changes with every start. `--since` counts from the start of the command and
-does not move on while it runs; use the period filters of the page for that. On a
-computer with several users, leave out `--open` and open the address yourself,
-because others may see the command line of a browser. To share a report, use `burnmint report`.
+The address is `http://127.0.0.1:5715/`, so you can bookmark it. If that port is in
+use, `live` tries 5787, 8757, 8715, 1587, and 1557, and then any free port. To
+choose your own ports, save them, or pass `--port` for one start:
+
+```bash
+burnmint config                       # show the settings and their file
+burnmint config set port 9000         # one port
+burnmint config set port 9000,8080    # several, tried in this order
+burnmint config unset port            # back to the default
+burnmint live --port 8080             # only this time; fails if it is in use
+```
+
+Other computers and websites cannot read the page. Other users of the same
+computer can, while `live` is running. `--since` counts from the start of the command and
+does not move on while it runs; use the period filters of the page for that. To share a report, use `burnmint report`.
 
 ### Cards and report
 

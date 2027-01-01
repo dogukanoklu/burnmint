@@ -16,11 +16,13 @@ import (
 	"burnmint/internal/provider"
 	"burnmint/internal/render/i18n"
 	"burnmint/internal/render/web"
+	"burnmint/internal/settings"
 )
 
 type config struct {
 	command      string
-	help         bool // show the help of command, or of the program if it is empty
+	args         []string // of the config command
+	help         bool     // show the help of command, or of the program if it is empty
 	projectOnly  bool
 	session      string
 	limit        int
@@ -31,6 +33,7 @@ type config struct {
 	logs         map[string]string // log folders by provider name
 	hours        float64
 	interval     time.Duration
+	ports        []int // for the live report; empty to use the settings
 	alertCost    float64
 	alertContext int64
 	prices       string
@@ -90,7 +93,7 @@ var commands = []command{
 	{"watch", "Follow the most recent session live", groupUsage, nil,
 		[]string{"burnmint watch --alert-cost 50 --alert-ctx 250000"}},
 	{"live", "Show the HTML report in a browser and keep it up to date", groupUsage, nil,
-		[]string{"burnmint live --open", "burnmint live --open --since 30d -i 10"}},
+		[]string{"burnmint live --open", "burnmint live --open --since 30d -i 10", "burnmint live --port 9000"}},
 	{"window", "Show a rolling usage window", groupPeriods, viewFormats, []string{"burnmint window --hours 5"}},
 	{"today", "Show daily usage for the last 24 hours", groupPeriods, listFormats, []string{"burnmint today"}},
 	{"week", "Show daily usage for the last 7 days", groupPeriods, listFormats,
@@ -102,6 +105,8 @@ var commands = []command{
 		[]string{"burnmint mintmark --open", "burnmint mintmark -f gif", "burnmint mintmark -f jpeg --lang tr", "burnmint mintmark -f png,html -o cards"}},
 	{"report", "Write a detailed HTML report", groupShare, []string{formatHTML},
 		[]string{"burnmint report --open", "burnmint report --provider antigravity", "burnmint report --since 30d -o december.html"}},
+	{"config", "Show or change saved settings, such as the port of 'live'", groupOther, nil,
+		[]string{"burnmint config", "burnmint config set port 5715,8080", "burnmint config unset port"}},
 	{"help", "Show help for burnmint or a command", groupOther, nil, []string{"burnmint help mintmark"}},
 	{"version", "Show the version", groupOther, nil, nil},
 }
@@ -225,6 +230,13 @@ var options = []option{
 				}
 				c.interval = time.Duration(seconds * float64(time.Second))
 				return nil
+			})
+		}},
+	{"port", "", "LIST", "Port of the local server, or several to try in order; 0 is any free port (default: see 'burnmint config')", []string{"live"},
+		func(fs *flag.FlagSet, name string, c *config) {
+			fs.Func(name, "", func(s string) (err error) {
+				c.ports, err = settings.ParsePorts(s)
+				return err
 			})
 		}},
 	{"alert-cost", "", "USD", "Alert when the session cost reaches USD", []string{"watch"},
@@ -389,6 +401,13 @@ func parseArgs(args []string) (config, error) {
 	if len(positional) > 0 && positional[0] == "help" {
 		cfg.help = true
 		positional = positional[1:]
+	}
+	if len(positional) > 0 && positional[0] == "config" && !cfg.help {
+		cfg.args = positional[1:]
+		if err := checkConfigArgs(cfg.args); err != nil {
+			return config{}, err
+		}
+		positional = positional[:1]
 	}
 	if len(positional) > 1 {
 		return config{}, fmt.Errorf("unexpected argument %q", positional[1])

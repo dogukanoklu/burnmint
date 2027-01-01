@@ -44,6 +44,7 @@ burnmint/
 │   │   ├── export/               # JSON and CSV writers
 │   │   ├── i18n/                 # Report translations and number formats
 │   │   └── web/                  # //go:embed HTML/SVG report & mintmark templates
+│   ├── settings/                 # Saved preferences in config.json
 │   ├── live/                     # In-memory session store and loopback server of `live`
 │   └── watch/                    # Polling loop with (mtime, size) signature cache
 ├── assets/brand/                 # Embedded logo and badge SVGs
@@ -125,13 +126,17 @@ Keep badge assignment deterministic in `internal/persona/`:
   - `latest`, `sessions`, `projects`, `tools`, `window`, `today`, `week`, `all`, `watch`
   - `live` (serves the report until stopped; starts with live updates on)
   - `mintmark` (writes a directory of cards), `report` (writes one file); see `-o/--out`, `--open`, `--lang`, and `--theme`
+  - `config` (shows saved settings), `config set NAME VALUE`, `config unset NAME`
   - `help [command]`, `version`
-- Flags: `-p/--project`, `-s/--session`, `-n/--limit`, `--sort {date,cost,tokens}`, `--since {YYYY-MM-DD,7d,2w,today,yesterday}`, `--model`, `--provider`, `--logs NAME=DIR`, `--hours`, `-i/--interval`, `--alert-cost`, `--alert-ctx`, `--prices`, `-f/--format`, `--json`, `--csv`, `--no-color`.
+- Flags: `-p/--project`, `-s/--session`, `-n/--limit`, `--sort {date,cost,tokens}`, `--since {YYYY-MM-DD,7d,2w,today,yesterday}`, `--model`, `--provider`, `--logs NAME=DIR`, `--hours`, `-i/--interval`, `--port`, `--alert-cost`, `--alert-ctx`, `--prices`, `-f/--format`, `--json`, `--csv`, `--no-color`.
 - **Performance:** In `watch` mode, compare `(modTime, size)` before re-parsing files; emit only single-line `+delta` updates when counts change.
 - **Live report:** `live` reads all logs once and then only what changed.
   - The store keeps normalized sessions in memory, never log content, and there is no database or cache on disk. Read at most `maxReaders` logs at a time, and reuse line buffers.
   - The server has no timer. It looks for changes only when a page asks, and pages ask only while the switch is on and the tab is visible. Without changes it answers 204, otherwise with the changed sessions only.
   - After a change to the store or to parsing, check memory with real logs: about 25 MB in use and a 50 MB peak for 600 MB of logs, and no growth while a log is being written.
+- **Port of `live`:** `--port`, then the saved setting, then `settings.DefaultPorts`. Ports are tried in order, never at random, so that the address stays the same. If all are in use, `--port` fails, and the others warn and take any free port.
+  - A page of an earlier run may still be open on the same port. Requests carry the ID of the run, and the page reloads if it differs.
+- **Settings:** `config.json` in `os.UserConfigDir()/burnmint`, written only by `config`. Read it only in commands that use a setting. Flags take precedence. Report a damaged file with its path instead of ignoring it; `config set` and `config unset` back it up and start over. Add a setting to `settings.Settings` and to the `configurable` table.
 - **Terminal hygiene:** Strip ANSI codes automatically when `NO_COLOR` is set, when `--json`/`--csv` is active, or when stdout is not a TTY.
 - **Formats:** one flag, `-f/--format`, selects the file type; do not add a flag per type. `mintmark` takes `png` (default), `jpeg`, `gif` (animated cards only), `svg`, and `html` (gallery), also several separated by commas; `report` takes `html`; other commands take `table` (default), `json`, and mostly `csv`. `--json` and `--csv` are shorthands.
 - **Flags:** declare each flag once in the `options` table in `args.go`, with the commands it applies to. Parsing, errors, and help follow from it.
@@ -139,5 +144,5 @@ Keep badge assignment deterministic in `internal/persona/`:
 - **Image export:** `png`, `jpeg`, and `gif` run an installed Chromium-based browser headless, with a temporary profile and name resolution disabled. Do not add an SVG rasterizer dependency.
 - **Privacy and network:** Local-only execution. No outgoing connections, no telemetry, no external uploads.
   - The only exception is the server of `live`. It listens on `127.0.0.1` only, never on other interfaces, and only while the command runs.
-  - It answers only requests with its own `Host` and the random token in the path, is read-only, and sends no CORS headers. Its page may connect only to it (`connect-src 'self'`).
+  - It answers only requests with its own `Host`, is read-only, and sends no CORS headers, so that websites cannot read it. There is no key in the address: other users of the same computer can open the report while it runs. Its page may connect only to it (`connect-src 'self'`).
   - Files written by `report` and `mintmark` make no requests at all.

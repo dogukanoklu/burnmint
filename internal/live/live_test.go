@@ -129,7 +129,7 @@ func TestServer(t *testing.T) {
 	l.set("a", 1)
 	l.set("b", 2)
 	prices := pricing.Default()
-	s, err := Listen(l.store(), time.Second, func(sessions []analytics.SessionStats) web.Data {
+	s, err := Listen(l.store(), time.Second, []int{0}, func(sessions []analytics.SessionStats) web.Data {
 		d := web.Data{
 			Sessions: sessions, Summary: analytics.Summarize(sessions, prices, time.UTC), Prices: prices,
 			Generated: time.Now(), Location: time.UTC, Locale: i18n.English,
@@ -167,13 +167,20 @@ func TestServer(t *testing.T) {
 		}
 		return response.StatusCode, string(body)
 	}
-	root := strings.TrimSuffix(s.URL(), s.token+"/")
 	for address, host := range map[string]string{
-		root: "", root + "wrong/": "", root + "wrong/data?since=0": "", s.URL(): "evil.example", s.URL() + "data?since=0": "evil.example", s.URL() + "other": "",
+		s.URL(): "evil.example", s.URL() + "data?since=0": "evil.example:" + strconv.Itoa(s.Port()), s.URL() + "other": "",
 	} {
 		if code, _ := get(address, host); code != http.StatusNotFound {
 			t.Errorf("%s with host %q: status %d, want 404", address, host, code)
 		}
+	}
+	for _, path := range []string{"data?since=1", "data?since=1&run=old", "cards?run=old"} {
+		if code, _ := get(s.URL()+path, ""); code != http.StatusConflict {
+			t.Errorf("%s: status %d, want 409 for a page of another run", path, code)
+		}
+	}
+	if code, _ := get(s.URL(), "localhost:"+strconv.Itoa(s.Port())); code != http.StatusOK {
+		t.Errorf("localhost: status %d, want 200", code)
 	}
 	if code, page := get(s.URL(), ""); code != http.StatusOK || !strings.Contains(page, `id="live"`) || !strings.Contains(page, "connect-src 'self'") {
 		t.Errorf("page: status %d, or no live switch", code)
@@ -186,7 +193,7 @@ func TestServer(t *testing.T) {
 	}
 	changes := func(since int64) (int, update) {
 		t.Helper()
-		code, body := get(s.URL()+"data?since="+strconv.FormatInt(since, 10), "")
+		code, body := get(s.URL()+"data?run="+s.run+"&since="+strconv.FormatInt(since, 10), "")
 		var u update
 		if code == http.StatusOK {
 			if err := json.Unmarshal([]byte(body), &u); err != nil {
@@ -206,7 +213,7 @@ func TestServer(t *testing.T) {
 	if _, u := changes(2); u.Version != 3 || len(u.Sessions) != 0 || len(u.Removed) != 1 {
 		t.Errorf("after a removal: %+v", u)
 	}
-	if code, body := get(s.URL()+"cards", ""); code != http.StatusOK || !strings.Contains(body, "data:image/svg+xml") {
+	if code, body := get(s.URL()+"cards?run="+s.run, ""); code != http.StatusOK || !strings.Contains(body, "data:image/svg+xml") {
 		t.Errorf("cards: status %d, or no images", code)
 	}
 	l.remove("a")

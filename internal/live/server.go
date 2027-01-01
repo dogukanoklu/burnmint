@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"crypto/subtle"
 	"errors"
 	"fmt"
 	"io"
@@ -25,7 +24,7 @@ const minPollGap = 400 * time.Millisecond
 // only when a page asks, so it is idle while no page follows the logs.
 type Server struct {
 	listener net.Listener
-	token    string // part of the address, so that other programs and websites cannot guess it
+	run      string // tells pages of an earlier server on the same port apart
 	interval time.Duration
 	data     func([]analytics.SessionStats) web.Data
 
@@ -34,18 +33,47 @@ type Server struct {
 	polled time.Time
 }
 
-// Listen opens a free port of the loopback interface. Pages ask for changes at
-// the given interval. Data prepares at least one session for rendering.
-func Listen(store *Store, interval time.Duration, data func([]analytics.SessionStats) web.Data) (*Server, error) {
-	listener, err := net.Listen("tcp4", "127.0.0.1:0")
-	if err != nil {
-		return nil, fmt.Errorf("open local port: %w", err)
+// Listen opens the first of ports that is not in use, on the loopback interface
+// only. Port 0 is any free port. Pages ask for changes at the given interval.
+// Data prepares at least one session for rendering.
+func Listen(store *Store, interval time.Duration, ports []int, data func([]analytics.SessionStats) web.Data) (*Server, error) {
+	var problems []error
+	for _, port := range ports {
+		listener, err := listen(port)
+		if err != nil {
+			problems = append(problems, err)
+			continue
+		}
+		return &Server{listener: listener, run: rand.Text(), interval: interval, data: data, store: store}, nil
 	}
-	return &Server{listener: listener, token: rand.Text(), interval: interval, data: data, store: store}, nil
+	return nil, errors.Join(problems...)
 }
 
+func listen(port int) (net.Listener, error) {
+	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	if port != 0 {
+		// Windows lets two programs share a port if one of them listens on all
+		// interfaces, and would then take its local requests away.
+		if conn, err := net.DialTimeout("tcp4", address, 100*time.Millisecond); err == nil {
+			conn.Close()
+			return nil, fmt.Errorf("port %d is in use", port)
+		}
+	}
+	listener, err := net.Listen("tcp4", address)
+	if err != nil {
+		return nil, fmt.Errorf("port %d is in use or not allowed: %w", port, err)
+	}
+	return listener, nil
+}
+
+// Port returns the port that is open.
+func (s *Server) Port() int { return s.listener.Addr().(*net.TCPAddr).Port }
+
 // URL returns the address of the report.
-func (s *Server) URL() string { return fmt.Sprintf("http://%s/%s/", s.listener.Addr(), s.token) }
+func (s *Server) URL() string { return fmt.Sprintf("http://%s/", s.listener.Addr()) }
+
+// Close frees the port. Serve does so as well.
+func (s *Server) Close() error { return s.listener.Close() }
 
 // Serve answers requests until ctx is canceled, which is not an error.
 func (s *Server) Serve(ctx context.Context) error {
@@ -60,25 +88,29 @@ func (s *Server) Serve(ctx context.Context) error {
 
 func (s *Server) handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{token}/{$}", s.handle("text/html; charset=utf-8", s.page))
-	mux.HandleFunc("GET /{token}/data", s.handle("application/json", s.changes))
-	mux.HandleFunc("GET /{token}/cards", s.handle("application/json", s.cards))
+	mux.HandleFunc("GET /{$}", s.handle("text/html; charset=utf-8", s.page))
+	mux.HandleFunc("GET /data", s.handle("application/json", s.changes))
+	mux.HandleFunc("GET /cards", s.handle("application/json", s.cards))
 	return mux
 }
 
-var errNoUsage = errors.New("no usage found for the selected filters")
+var (
+	errNoUsage  = errors.New("no usage found for the selected filters")
+	errOtherRun = errors.New("the page belongs to an earlier server")
+)
 
 // handle checks the request and answers with what render writes, or with "no
 // content" if it writes nothing.
 func (s *Server) handle(contentType string, render func(io.Writer, *http.Request) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// The host differs if a website made its own name point to this machine.
-		if r.Host != s.listener.Addr().String() || subtle.ConstantTimeCompare([]byte(r.PathValue("token")), []byte(s.token)) != 1 {
+		if r.Host != s.listener.Addr().String() && r.Host != "localhost:"+strconv.Itoa(s.Port()) {
 			http.NotFound(w, r)
 			return
 		}
 		header := w.Header()
 		header.Set("Cache-Control", "no-store")
+		header.Set("Cross-Origin-Resource-Policy", "same-origin")
 		header.Set("Referrer-Policy", "no-referrer")
 		header.Set("X-Content-Type-Options", "nosniff")
 		header.Set("X-Frame-Options", "DENY")
@@ -88,6 +120,8 @@ func (s *Server) handle(contentType string, render func(io.Writer, *http.Request
 		switch {
 		case errors.Is(err, errNoUsage):
 			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		case errors.Is(err, errOtherRun):
+			http.Error(w, err.Error(), http.StatusConflict)
 		case err != nil:
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		case body.Len() == 0:
@@ -115,7 +149,7 @@ func (s *Server) render(w io.Writer, r *http.Request, render func(io.Writer, *ht
 func (s *Server) current() (web.Data, []Session) {
 	sessions := s.store.Sessions()
 	stats := make([]analytics.SessionStats, len(sessions))
-	live := &web.Live{Version: s.store.Version(), Interval: s.interval, Keys: make([]int, len(sessions))}
+	live := &web.Live{Run: s.run, Version: s.store.Version(), Interval: s.interval, Keys: make([]int, len(sessions))}
 	for i, session := range sessions {
 		stats[i], live.Keys[i] = session.SessionStats, session.Key
 	}
@@ -134,6 +168,9 @@ func (s *Server) page(w io.Writer, _ *http.Request) error {
 
 // changes writes the sessions that changed after the version of the page.
 func (s *Server) changes(w io.Writer, r *http.Request) error {
+	if r.FormValue("run") != s.run {
+		return errOtherRun
+	}
 	since, err := strconv.ParseInt(r.FormValue("since"), 10, 64)
 	if err != nil {
 		since = 0
@@ -145,7 +182,10 @@ func (s *Server) changes(w io.Writer, r *http.Request) error {
 	return web.ReportChanges(w, d, func(i int) bool { return sessions[i].Changed > since }, s.store.Removed(since))
 }
 
-func (s *Server) cards(w io.Writer, _ *http.Request) error {
+func (s *Server) cards(w io.Writer, r *http.Request) error {
+	if r.FormValue("run") != s.run {
+		return errOtherRun
+	}
 	d, sessions := s.current()
 	if len(sessions) == 0 {
 		return errNoUsage

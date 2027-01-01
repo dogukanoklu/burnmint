@@ -61,7 +61,8 @@ type reportBadge struct {
 type reportData struct {
 	Text     i18n.Text
 	Format   i18n.Format
-	Interval int64 `json:",omitempty"` // milliseconds between updates of a live report
+	Run      string `json:",omitempty"` // of a live report
+	Interval int64  `json:",omitempty"` // milliseconds between updates of a live report
 	usageData
 }
 
@@ -214,6 +215,7 @@ func writeJSON(w io.Writer, data any) error {
 func (d Data) reportData() reportData {
 	data := reportData{Text: d.Locale.Text, Format: d.Locale.Format(), usageData: d.usageData(func(int) bool { return true })}
 	if d.Live != nil {
+		data.Run = d.Live.Run
 		data.Interval = d.Live.Interval.Milliseconds()
 	}
 	return data

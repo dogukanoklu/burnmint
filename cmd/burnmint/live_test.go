@@ -31,10 +31,16 @@ const until = async (name, test) => {
   throw new Error('timeout: ' + name);
 };
 const pause = ms => new Promise(done => setTimeout(done, ms));
+const restarted = sessionStorage.restarted;
 const out = JSON.parse(sessionStorage.out || '{"errors":[]}');
 addEventListener('error', event => out.errors.push(event.message));
 (async () => {
   try {
+    if (restarted) {
+      out.restarted = [$('#live').getAttribute('aria-pressed'), $('#live').classList.contains('lost')];
+      await fetch('/test/result', { method: 'POST', body: JSON.stringify(out) });
+      return;
+    }
     if (!sessionStorage.out) {
       const before = total();
       const rows = () => document.querySelectorAll('#sessions > tbody').length;
@@ -98,6 +104,10 @@ addEventListener('error', event => out.errors.push(event.message));
     await ask('stop');
     await until('lost connection', () => $('#live').classList.contains('lost'));
     out.lost = $('#live').textContent;
+    sessionStorage.out = JSON.stringify(out);
+    sessionStorage.restarted = 1;
+    await ask('restart'); // the page reloads by itself
+    return;
   } catch (error) { out.errors.push(String(error)); }
   await fetch('/test/result', { method: 'POST', body: JSON.stringify(out) });
 })();`
@@ -134,7 +144,7 @@ func TestLivePage(t *testing.T) {
 	add(log("current"))
 
 	args := "--logs claude=" + root + " --logs antigravity=" + gemini
-	cfg, err := parseArgs(strings.Fields("live -i 0.5 " + args))
+	cfg, err := parseArgs(strings.Fields("live -i 0.5 --port 0 " + args))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,6 +152,8 @@ func TestLivePage(t *testing.T) {
 	a := &app{config: cfg, providers: cfg.selectProviders(), stdout: output, stderr: io.Discard}
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
+	ctxAgain, stopAgain := context.WithCancel(t.Context())
+	defer stopAgain()
 	done := make(chan error, 1)
 	go func() { done <- a.run(ctx) }()
 	var address string
@@ -179,6 +191,16 @@ func TestLivePage(t *testing.T) {
 			}
 		case "stop":
 			stop()
+		case "restart":
+			if err := <-done; err != nil {
+				t.Errorf("live = %v after it was stopped", err)
+			}
+			again, err := parseArgs(strings.Fields("live --port " + target.Port() + " " + args))
+			if err != nil {
+				t.Error(err)
+			}
+			b := &app{config: again, providers: again.selectProviders(), stdout: io.Discard, stderr: io.Discard}
+			go func() { done <- b.run(ctxAgain) }()
 		case "result":
 			body, err := io.ReadAll(r.Body)
 			if err != nil {
@@ -228,6 +250,7 @@ func TestLivePage(t *testing.T) {
 	closeBrowser()
 	_ = cmd.Wait() // it was stopped
 	stop()
+	stopAgain()
 	if err := <-done; err != nil {
 		t.Errorf("live = %v after it was stopped", err)
 	}
@@ -242,7 +265,7 @@ func TestLivePage(t *testing.T) {
 	}
 	for name, want := range map[string]any{
 		"errors": []any{}, "open": []any{1., true}, "paused": []any{true, "false"}, "menu": []any{true, true},
-		"rows": []any{2., 1.}, "hash": "", "midnight": []any{1., "true"}, "comparison": []any{false, true}, "lost": cfg.locale.Text.Disconnected, "total": total, "cost": cost,
+		"rows": []any{2., 1.}, "hash": "", "midnight": []any{1., "true"}, "comparison": []any{false, true}, "restarted": []any{"true", false}, "lost": cfg.locale.Text.Disconnected, "total": total, "cost": cost,
 	} {
 		if fmt.Sprint(got[name]) != fmt.Sprint(want) {
 			t.Errorf("%s = %v, want %v", name, got[name], want)

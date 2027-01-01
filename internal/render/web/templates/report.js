@@ -791,6 +791,7 @@
   // visible. The server does nothing in between.
   const follow = () => {
     const button = $('live');
+    const OTHER_RUN = 409; // burnmint was started again on the same port
     let [version, cardsVersion] = [data.Version, data.Version];
     let [on, busy, timer] = [true, false, 0];
     let [received, receivedAt] = [now, Date.now()];
@@ -814,15 +815,17 @@
       const choosing = () => document.querySelector('.popover:popover-open');
       if (choosing()) { schedule(); return; }
       busy = true;
-      let changes = null, lost = false;
+      let changes = null, lost = false, stale = false;
       try {
-        const response = await fetch(`data?since=${version}`);
-        if (!response.ok) throw new Error(response.statusText);
-        if (response.status !== 204) changes = await response.json();
+        const response = await fetch(`data?run=${data.Run}&since=${version}`);
+        stale = response.status === OTHER_RUN;
+        if (!response.ok && !stale) throw new Error(response.statusText);
+        if (response.status === 200) changes = await response.json();
       } catch { lost = true; }
       busy = false;
       schedule();
       if (!on || choosing()) return; // the next request gets the same changes
+      if (stale) { location.reload(); return; }
       if (changes) {
         // The page has parts that exist only for certain sources.
         const names = list => (list || []).map(p => p.Name).join();
@@ -846,7 +849,8 @@
     $('share').addEventListener('click', async () => {
       if (cardsVersion === version) return;
       try {
-        const response = await fetch('cards');
+        const response = await fetch(`cards?run=${data.Run}`);
+        if (response.status === OTHER_RUN) { location.reload(); return; }
         if (!response.ok) return;
         const cards = await response.json();
         const images = [...document.querySelectorAll('#cards img')];

@@ -45,6 +45,7 @@ type Data struct {
 
 // Live describes the state of a served report.
 type Live struct {
+	Run      string        // identifies the server that made the page
 	Version  int64         // of the sessions
 	Interval time.Duration // between two requests for changes
 	Keys     []int         // identify the sessions, in the same order

@@ -33,10 +33,14 @@ type app struct {
 	stderr    io.Writer
 	prices    *pricing.Table
 	term      *term.Renderer
-	progress  bool // announce slow steps on stderr
+	progress  bool   // announce slow steps on stderr
+	settings  string // path of the settings; empty for the default
 }
 
 func (a *app) run(ctx context.Context) error {
+	if a.command == "config" {
+		return a.configure()
+	}
 	var err error
 	if a.prices, err = pricing.Load(a.config.prices); err != nil {
 		return err
