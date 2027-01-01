@@ -7,9 +7,9 @@ import (
 	"math"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
 )
 
 type usageJSON struct {

@@ -1,6 +1,6 @@
 package i18n
 
-import "burnmint/internal/persona"
+import "github.com/dogukanoklu/burnmint/internal/persona"
 
 // Noun holds the forms of a counted noun.
 type Noun struct {

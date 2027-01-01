@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/watch"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/watch"
 )
 
 // WatchHeader renders the introduction of watch mode.

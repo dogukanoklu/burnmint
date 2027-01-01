@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/provider"
-	"burnmint/internal/provider/claude"
-	"burnmint/internal/sqlite/sqlitetest"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/provider/claude"
+	"github.com/dogukanoklu/burnmint/internal/sqlite/sqlitetest"
 )
 
 func TestParseArgs(t *testing.T) {

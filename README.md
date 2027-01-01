@@ -44,13 +44,19 @@ Sorani is laid out from right to left. Terminal output is in English.
 
 ## Install
 
-Requires Go 1.26 or later. In a clone of this repository, run:
+Requires Go 1.26 or later:
 
 ```bash
-go build ./cmd/burnmint
+go install github.com/dogukanoklu/burnmint/cmd/burnmint@latest
 ```
 
-This creates the `burnmint` binary in the current directory.
+Or, in a clone of this repository:
+
+```bash
+go install ./cmd/burnmint
+```
+
+Both put `burnmint` into `$(go env GOPATH)/bin`, which must be in your `PATH`.
 
 ## Usage
 

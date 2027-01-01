@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"burnmint/internal/provider"
-	"burnmint/internal/provider/claude"
+	"github.com/dogukanoklu/burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/provider/claude"
 )
 
 func TestConfig(t *testing.T) {

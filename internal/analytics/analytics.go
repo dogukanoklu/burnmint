@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
 )
 
 // SortKey selects the order of sessions and projects. All orders are

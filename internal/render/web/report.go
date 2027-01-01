@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/assets/brand"
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/persona"
-	"burnmint/internal/render/i18n"
+	"github.com/dogukanoklu/burnmint/assets/brand"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/persona"
+	"github.com/dogukanoklu/burnmint/internal/render/i18n"
 )
 
 // reportView is the input of the report template. The page shows the headline

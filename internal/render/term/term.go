@@ -9,8 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
 )
 
 type style string

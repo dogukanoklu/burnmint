@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode"
 
-	"burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
 )
 
 // Unicode controls that keep numbers and Latin text intact in right-to-left

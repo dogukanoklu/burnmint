@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
-	"burnmint/internal/provider"
-	"burnmint/internal/render/i18n"
-	"burnmint/internal/render/web"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/render/i18n"
+	"github.com/dogukanoklu/burnmint/internal/render/web"
 )
 
 // fakeProvider serves the turns of each path from memory and counts parses.

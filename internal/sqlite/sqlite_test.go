@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"burnmint/internal/sqlite/sqlitetest"
+	"github.com/dogukanoklu/burnmint/internal/sqlite/sqlitetest"
 )
 
 // testdata/types.db was written by SQLite with a page size of 512, so that its

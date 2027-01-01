@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/model"
 )
 
 const million = 1_000_000

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/model"
-	"burnmint/internal/provider"
-	"burnmint/internal/sqlite/sqlitetest"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/sqlite/sqlitetest"
 )
 
 var fixtureRoot = filepath.Join("..", "..", "..", "testdata", "antigravity")

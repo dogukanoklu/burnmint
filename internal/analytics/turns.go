@@ -4,8 +4,8 @@ import (
 	"cmp"
 	"slices"
 
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
 )
 
 // cacheMissTokens is the smallest amount of context sent anew that is reported

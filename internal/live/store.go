@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
-	"burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/provider"
 )
 
 // maxReaders limits the logs read at the same time, and with them the memory

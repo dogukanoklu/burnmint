@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
 )
 
 // liveScript follows a live report while the test changes the logs. The page

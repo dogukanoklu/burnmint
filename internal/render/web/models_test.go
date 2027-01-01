@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/render/i18n"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/render/i18n"
 )
 
 // modelData returns the usage of one session per model. A model's provider

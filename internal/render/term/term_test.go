@@ -1,14 +1,14 @@
 package term
 
 import (
-	"burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
 	"strings"
 	"testing"
 	"time"
 
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
-	"burnmint/internal/watch"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/watch"
 )
 
 func TestFormat(t *testing.T) {

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/model"
-	"burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/provider"
 )
 
 const sessionID = "00000000-0000-4000-8000-000000000001"

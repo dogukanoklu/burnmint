@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"burnmint/internal/settings"
+	"github.com/dogukanoklu/burnmint/internal/settings"
 )
 
 // configArgs describes the arguments of the config command.

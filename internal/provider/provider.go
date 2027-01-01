@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/model"
 )
 
 // ParseOptions restricts which log records contribute to a session.

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/model"
 )
 
 const tokensPerUnit = 1_000_000

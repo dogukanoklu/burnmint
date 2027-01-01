@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/persona"
-	"burnmint/internal/render/i18n"
+	"github.com/dogukanoklu/burnmint/internal/persona"
+	"github.com/dogukanoklu/burnmint/internal/render/i18n"
 )
 
 // Loop is the time after which the animated cards repeat.

@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"burnmint/internal/render/web"
+	"github.com/dogukanoklu/burnmint/internal/render/web"
 )
 
 // pngTimeout limits the time the browser may take for one card.

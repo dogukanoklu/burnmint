@@ -5,7 +5,7 @@ import (
 	"embed"
 	"fmt"
 
-	"burnmint/internal/persona"
+	"github.com/dogukanoklu/burnmint/internal/persona"
 )
 
 // SVG documents of the logo.

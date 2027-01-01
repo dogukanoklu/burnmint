@@ -1,7 +1,7 @@
 // Package persona assigns deterministic Mintmark badges to a usage period.
 package persona
 
-import "burnmint/internal/analytics"
+import "github.com/dogukanoklu/burnmint/internal/analytics"
 
 // Badge names a usage archetype.
 type Badge string

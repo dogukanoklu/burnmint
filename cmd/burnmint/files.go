@@ -14,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/render/term"
-	"burnmint/internal/render/web"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/render/term"
+	"github.com/dogukanoklu/burnmint/internal/render/web"
 )
 
 // Default output paths.

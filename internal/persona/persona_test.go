@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
 )
 
 func days(costs ...float64) analytics.Summary {

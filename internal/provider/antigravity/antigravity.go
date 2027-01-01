@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/provider"
-	"burnmint/internal/sqlite"
+	"github.com/dogukanoklu/burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/sqlite"
 )
 
 const providerName = "antigravity"

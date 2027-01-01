@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
 )
 
 const timeLayout = "2006-01-02 15:04"

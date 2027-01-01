@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/render/web"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/render/web"
 )
 
 // minPollGap spares the disk if several pages are open.

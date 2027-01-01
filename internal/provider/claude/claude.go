@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/provider"
 )
 
 const providerName = "claude"

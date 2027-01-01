@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/model"
-	"burnmint/internal/provider"
-	"burnmint/internal/sqlite"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/sqlite"
 )
 
 const unknownName = "unknown"

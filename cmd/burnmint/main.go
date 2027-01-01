@@ -10,8 +10,8 @@ import (
 	"syscall"
 
 	// Enabled log adapters.
-	_ "burnmint/internal/provider/antigravity"
-	_ "burnmint/internal/provider/claude"
+	_ "github.com/dogukanoklu/burnmint/internal/provider/antigravity"
+	_ "github.com/dogukanoklu/burnmint/internal/provider/claude"
 )
 
 // Exit codes.

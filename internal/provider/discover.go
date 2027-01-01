@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/model"
 )
 
 // File is a session log found by a provider.

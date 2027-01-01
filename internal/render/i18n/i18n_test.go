@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode"
 
-	"burnmint/internal/persona"
-	"burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/persona"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
 )
 
 func TestLocalesAreComplete(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"burnmint/assets/brand"
+	"github.com/dogukanoklu/burnmint/assets/brand"
 )
 
 // Dimensions of the story cards and of the banknotes in pixels.

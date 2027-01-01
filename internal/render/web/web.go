@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/assets/brand"
-	"burnmint/internal/analytics"
-	"burnmint/internal/persona"
-	"burnmint/internal/pricing"
-	"burnmint/internal/render/i18n"
+	"github.com/dogukanoklu/burnmint/assets/brand"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/persona"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/render/i18n"
 )
 
 //go:embed templates

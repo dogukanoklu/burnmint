@@ -6,13 +6,13 @@ import (
 	"runtime/debug"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/live"
-	"burnmint/internal/model"
-	"burnmint/internal/provider"
-	"burnmint/internal/render/term"
-	"burnmint/internal/render/web"
-	"burnmint/internal/settings"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/live"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/render/term"
+	"github.com/dogukanoklu/burnmint/internal/render/web"
+	"github.com/dogukanoklu/burnmint/internal/settings"
 )
 
 // live serves the report on this machine until ctx is canceled.

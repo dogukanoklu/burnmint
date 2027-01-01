@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
-	"burnmint/internal/provider"
-	"burnmint/internal/render/export"
-	"burnmint/internal/render/term"
-	"burnmint/internal/watch"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/render/export"
+	"github.com/dogukanoklu/burnmint/internal/render/term"
+	"github.com/dogukanoklu/burnmint/internal/watch"
 )
 
 // topTurns is the number of turns listed per ranking in session details.

@@ -12,7 +12,7 @@ import (
 	"slices"
 	"time"
 
-	"burnmint/internal/render/web"
+	"github.com/dogukanoklu/burnmint/internal/render/web"
 )
 
 // Size and length of the GIF files. The delay between frames must be a multiple

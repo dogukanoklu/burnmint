@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
-	"burnmint/internal/provider"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/provider"
 )
 
 // fakeProvider serves sessions from memory and counts parses.

@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
 )
 
 const (

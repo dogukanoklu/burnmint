@@ -9,8 +9,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"burnmint/internal/pricing"
-	"burnmint/internal/render/i18n"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/render/i18n"
 )
 
 const timeLayout = "2006-01-02 15:04"

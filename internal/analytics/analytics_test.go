@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
 )
 
 const opus, sonnet = "claude-opus-5-6", "claude-sonnet-5-6"

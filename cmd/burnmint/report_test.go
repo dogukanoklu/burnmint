@@ -18,11 +18,11 @@ import (
 	"testing"
 	"time"
 
-	"burnmint/internal/analytics"
-	"burnmint/internal/model"
-	"burnmint/internal/pricing"
-	"burnmint/internal/render/i18n"
-	"burnmint/internal/render/web"
+	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/model"
+	"github.com/dogukanoklu/burnmint/internal/pricing"
+	"github.com/dogukanoklu/burnmint/internal/render/i18n"
+	"github.com/dogukanoklu/burnmint/internal/render/web"
 )
 
 // loadPage opens the page at path in a browser and returns its content after
