@@ -309,7 +309,7 @@ func TestProviders(t *testing.T) {
 		"sessions -n 99 --provider antigravity":  {"/home/dev/tide-api", "sample-app"},
 		"sessions -n 99 --provider CLAUDE":       {"sample-app", "tide-api"},
 		"tools --provider antigravity":           {"763 calls across 13 sessions", "Bash"},
-		"all --model gemini-3.5 --csv":           {"2026-11-26", "2026-12"},
+		"all --model gemini-3-pro --csv":         {"2026-11-26", "2026-12"},
 		"latest -s e0082857 --model gemini-3.8 ": {"gemini-3.8-flash", "skipped"},
 	} {
 		var stdout, stderr bytes.Buffer
@@ -368,18 +368,18 @@ func TestSelectProviders(t *testing.T) {
 	}
 }
 
-// Gemini 3.5 Flash has no published price. Its usage must never look free.
+// Gemini 3 Pro has no published price. Its usage must never look free.
 func TestUnpricedUsage(t *testing.T) {
 	if out, _ := runLogs(t, "projects --provider antigravity"); !strings.Contains(out, "~$") {
 		t.Errorf("projects: a partial cost lacks the mark ~:\n%s", out)
 	}
 	for _, command := range []string{"projects", "all", "latest -s 05c6f77b"} {
-		out, _ := runLogs(t, command+" --provider antigravity --model gemini-3.5-flash")
+		out, _ := runLogs(t, command+" --provider antigravity --model gemini-3-pro")
 		if !strings.Contains(out, "n/a") || strings.Contains(out, "$0.00") {
 			t.Errorf("%s: unpriced usage is not shown as n/a:\n%s", command, out)
 		}
 	}
-	out, _ := runLogs(t, "all --provider antigravity --model gemini-3.5-flash --json")
+	out, _ := runLogs(t, "all --provider antigravity --model gemini-3-pro --json")
 	var sum struct {
 		Cost    float64 `json:"estimated_cost_usd"`
 		Partial bool    `json:"cost_is_partial"`
@@ -390,7 +390,7 @@ func TestUnpricedUsage(t *testing.T) {
 	}
 
 	prices := filepath.Join(t.TempDir(), "prices.json")
-	const rates = `{"gemini-3.5-flash": {"input_tokens": 1, "output_tokens": 1, "cache_creation_input_tokens": 1, "cache_read_input_tokens": 1}}`
+	const rates = `{"gemini-3-pro": {"input_tokens": 1, "output_tokens": 1, "cache_creation_input_tokens": 1, "cache_read_input_tokens": 1}}`
 	if err := os.WriteFile(prices, []byte(rates), 0o600); err != nil {
 		t.Fatal(err)
 	}

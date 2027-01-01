@@ -169,8 +169,8 @@ A model that is not in the price table, but has `fable`, `opus`, `sonnet`, or
 such costs as guesses, or set the price with `--prices`.
 
 Gemini models have built-in prices too, except for those without a published
-price, such as Gemini 3.5 Flash. Announced price changes apply from their date
-on: Gemini 3.6 and 3.8 Flash cost twice as much from January 1, 2027.
+price, such as Gemini 3 Pro. Announced price changes apply from their date
+on: Gemini 3.6 to 3.8 Flash cost twice as much from January 1, 2027.
 
 Costs are estimates based on standard API prices, not your actual bill. They
 exclude fast mode, batch discounts, regional pricing, and web search fees. `~`

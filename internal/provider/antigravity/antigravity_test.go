@@ -73,7 +73,7 @@ func TestParseFixture(t *testing.T) {
 	if turns != 596 || compactions != 5 || afterCompaction != 5 || tools != 763 {
 		t.Errorf("turns, compactions, following turns, tools = %d, %d, %d, %d", turns, compactions, afterCompaction, tools)
 	}
-	for _, name := range []string{"gemini-3.1-pro", "gemini-3.8-flash", "gemini-3.5-flash", "claude-sonnet-4-6"} {
+	for _, name := range []string{"gemini-3.1-pro", "gemini-3.8-flash", "gemini-3-pro", "claude-sonnet-4-6"} {
 		if models[name] == 0 {
 			t.Errorf("no turns of %s in %v", name, models)
 		}

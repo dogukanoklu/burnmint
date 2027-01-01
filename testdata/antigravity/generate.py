@@ -27,7 +27,7 @@ MODELS = {
     "flash": ("Gemini 3.8 Flash (Medium)", "gemini-3.8-flash", "MODEL_PLACEHOLDER_M319"),
     "sonnet": ("Claude Sonnet 4.6", "claude-sonnet-4-6", "MODEL_PLACEHOLDER_M35"),
     # Has no published API price, so its cost must show as partial.
-    "old-flash": ("Gemini 3.5 Flash", "gemini-3-flash-a", "MODEL_PLACEHOLDER_M84"),
+    "unpriced": ("Gemini 3 Pro (High)", "gemini-3-pro-preview", ""),
 }
 TOOLS = {
     "view_file": 30, "run_command": 22, "replace_file_content": 14, "grep_search": 12,
@@ -41,7 +41,7 @@ CONVERSATIONS = [
     ("antigravity-cli", "/home/dev/tide-api", "2026-11-17T19:05", 34, ["flash", "sonnet"], 12_500),
     ("antigravity", "/home/dev/orbit-dashboard", "2026-11-20T09:30", 88, ["pro"], 21_000),
     ("antigravity-ide", "/home/dev/lumen-mobile", "2026-11-24T11:15", 52, ["pro", "flash"], 16_000),
-    ("antigravity-cli", "/home/dev/tide-api", "2026-11-26T20:45", 19, ["old-flash"], 9_500),
+    ("antigravity-cli", "/home/dev/tide-api", "2026-11-26T20:45", 19, ["unpriced"], 9_500),
     ("antigravity", "/home/dev/lumen-mobile", "2026-12-02T07:50", 41, ["flash"], 13_000),
     ("antigravity", "/home/dev/orbit-dashboard", "2026-12-05T14:20", 63, ["sonnet"], 18_000),
     ("antigravity-ide", "/home/dev/field-notes", "2026-12-09T16:00", 23, ["pro-unlabeled"], 10_000),

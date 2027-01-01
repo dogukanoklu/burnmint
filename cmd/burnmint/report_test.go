@@ -197,7 +197,7 @@ func pageData(t *testing.T, lang string) web.Data {
 	add("claude", "/dev/app", day(3, 3), "claude-sonnet-5-6", model.Usage{InputTokens: 351, CacheReadTokens: 49})
 	add("claude", "/dev/app", day(3, 3), "claude-sonnet-5-6", model.Usage{InputTokens: 62_500})
 	add("antigravity", "/dev/tide", day(3, 6), "gemini-3.1-pro", model.Usage{InputTokens: 60_000}, model.Usage{InputTokens: 1000, CacheReadTokens: 60_000}, model.Usage{InputTokens: 65_000})
-	add("antigravity", "/dev/tide", day(3, 7), "gemini-3.5-flash", model.Usage{InputTokens: 3250})
+	add("antigravity", "/dev/tide", day(3, 7), "gemini-3-pro", model.Usage{InputTokens: 3250})
 	add("antigravity", "/dev/tide", day(3, 7), "gemini-3.8-flash", model.Usage{InputTokens: 700_000})
 
 	prices := pricing.Default()
@@ -265,7 +265,7 @@ try {
 
   visit('#from=2026-03-01&to=2026-03-03&view=activity');
   out.pastStreaks = text('#activity dd').slice(0, 3);
-  visit('#model=gemini-3.5-flash');
+  visit('#model=gemini-3-pro');
   click('[data-metric=cost]');
   out.unpriced = [$('#cost').textContent, $('#saved').textContent, $('#models .value').textContent];
   click('[data-metric=tokens]');

@@ -245,12 +245,19 @@ func TestGeminiPrices(t *testing.T) {
 		{"gemini-3.1-pro", newYear, model.Usage{InputTokens: 200_000}, 0.40},
 		{"gemini-3.1-pro", newYear, model.Usage{InputTokens: 100_000, CacheReadTokens: 150_000}, 0.46},
 		{"gemini-3.5-flash-lite", newYear, million, 2.50},
+		{"gemini-3.5-flash", newYear, million, 9},
+		{"gemini-3.7-flash", newYear, million, 7.50},
+		{"gemini-4-argon", newYear.AddDate(0, -2, 0), million, 10},
+		{"gemini-4-argon", newYear, million, 20},
+		{"gemini-helium", newYear.AddDate(0, 0, 11), model.Usage{CacheWriteTokens: 1_000_000}, 1.875},
+		{"gemini-4-carbon", newYear, model.Usage{CacheWriteTokens: 1_000_000}, 4},
+		{"gemini-4-carbon", newYear.AddDate(0, 0, 11), model.Usage{CacheWriteTokens: 1_000_000}, 5},
 	} {
 		if got := cost(tt.name, tt.at, tt.u); math.Abs(got-tt.want) > 1e-9 {
 			t.Errorf("%s at %v: cost %v, want %v", tt.name, tt.at, got, tt.want)
 		}
 	}
-	if _, ok := Default().Lookup("gemini-3.5-flash"); ok {
-		t.Error("gemini-3.5-flash has a price, but none is published")
+	if _, ok := Default().Lookup("gemini-3-pro"); ok {
+		t.Error("gemini-3-pro has a price, but none is published")
 	}
 }

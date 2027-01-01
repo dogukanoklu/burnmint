@@ -33,17 +33,23 @@ var (
 )
 
 // Gemini rates, from https://ai.google.dev/gemini-api/docs/pricing
-// (2026-12-28). Storing context in the implicit cache has no surcharge.
+// (2027-01-01). Storing context in the implicit cache has no surcharge, except
+// for the cache writes of Gemini 4 models from January 12, 2027 on.
 var (
-	geminiCarbon   = gemini(4, 20, 0.20)
-	geminiNeon     = gemini(3, 15, 0.15)
-	geminiHelium   = gemini(1.50, 7.50, 0.075)
-	geminiHydrogen = gemini(1.50, 7.50, 0.075)
-	gemini31Pro    = Price{
+	geminiCarbon   = gemini4(4, 20, 0.20)
+	geminiNeon     = gemini4(3, 15, 0.15)
+	geminiHelium   = gemini4(1.50, 7.50, 0.075)
+	geminiHydrogen = gemini4(1.50, 7.50, 0.075)
+	// Argon is deprecated. Its introductory price ended with November 2026.
+	gemini4Argon = Price{
+		Base: geminiRates(2, 10, 0.10),
+		Next: &Change{time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), gemini(4, 20, 0.20)},
+	}
+	gemini31Pro = Price{
 		Base:  geminiRates(2, 12, 0.20),
 		Tiers: []Tier{{AboveTokens: 200_000, Rates: geminiRates(4, 18, 0.40)}},
 	}
-	// The introductory price of the 3.6 and 3.8 Flash models ends with 2026.
+	// The introductory price of the 3.6 to 3.8 Flash models ends with 2026.
 	gemini38Flash = Price{
 		Base: geminiRates(0.75, 3.75, 0.075),
 		Next: &Change{time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), gemini(1.50, 7.50, 0.15)},
@@ -51,7 +57,20 @@ var (
 	gemini35FlashLite = gemini(0.30, 2.50, 0.03)
 	gemini31FlashLite = gemini(0.25, 1.50, 0.025)
 	gemini3Flash      = gemini(0.50, 3, 0.05)
+	// From https://cloud.google.com/vertex-ai/generative-ai/pricing, as the
+	// Gemini API no longer lists the model.
+	gemini35Flash = gemini(1.50, 9, 0.15)
 )
+
+// gemini4 returns the price of a Gemini 4 model, whose cache writes cost 1.25
+// times the input rate from January 12, 2027 on.
+func gemini4(input, output, cacheRead float64) Price {
+	later := geminiRates(input, output, cacheRead)
+	later.CacheWrite5m, later.CacheWrite1h = 1.25*input, 1.25*input
+	p := gemini(input, output, cacheRead)
+	p.Next = &Change{time.Date(2027, 1, 12, 0, 0, 0, 0, time.UTC), flat(later)}
+	return p
+}
 
 func geminiRates(input, output, cacheRead float64) Rates {
 	return Rates{Input: input, Output: output, CacheWrite5m: input, CacheWrite1h: input, CacheRead: cacheRead}
@@ -97,12 +116,15 @@ var defaultPrices = map[string]Price{
 	"claude-3-sonnet":   sonnet4,
 	"claude-3-haiku":    haiku3,
 
+	"gemini-4-argon":        gemini4Argon,
 	"gemini-4-carbon":       geminiCarbon,
 	"gemini-4-neon":         geminiNeon,
 	"gemini-helium":         geminiHelium,
 	"gemini-4-hydrogen":     geminiHydrogen,
 	"gemini-3.8-flash":      gemini38Flash,
+	"gemini-3.7-flash":      gemini38Flash,
 	"gemini-3.6-flash":      gemini38Flash,
+	"gemini-3.5-flash":      gemini35Flash,
 	"gemini-3.5-flash-lite": gemini35FlashLite,
 	"gemini-3.1-pro":        gemini31Pro,
 	"gemini-3.1-flash-lite": gemini31FlashLite,
