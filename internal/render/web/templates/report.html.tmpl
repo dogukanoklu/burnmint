@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:{{if .Live}}; connect-src 'self'{{end}}">
 <title>{{.Text.ReportTitle}} · burnmint</title>
 <link rel="icon" href="{{.Favicon}}">
 <style>
@@ -14,7 +14,10 @@
 <body>
 <header class="bar"><div class="page">
   <div class="brand" dir="ltr">{{.Wordmark}}</div>
-  <p class="generated">{{printf .Text.GeneratedFormat .Generated}}</p>
+  <p class="generated" id="generated">{{printf (or (and .Live .Text.UpdatedFormat) .Text.GeneratedFormat) .Generated}}</p>
+  {{- if .Live}}
+  <button type="button" class="control live" id="live" aria-pressed="true"><span class="dot" aria-hidden="true"></span><span role="status">{{.Text.Live}}</span></button>
+  {{- end}}
   <button type="button" class="control share" id="share" data-card="{{.Gallery.ShareIndex}}" aria-haspopup="dialog" data-tip="{{.Gallery.T.Open}}">{{template "icon-share"}}{{.Gallery.T.Name}}</button>
 </div></header>
 <form class="controls" id="controls"><div class="page">
@@ -192,7 +195,7 @@
 </section>
 </main>
 <footer><div class="page">
-  <p>{{.Text.EstimateNote}}{{if .Partial}} {{.Text.PartialNote}}{{end}}</p>
+  <p>{{.Text.EstimateNote}}<span id="partial"{{if not .Partial}} hidden{{end}}> {{.Text.PartialNote}}</span></p>
 </div></footer>
 <dialog class="gallery" id="mintmark" aria-labelledby="mintmark-title">
 {{template "gallery" .Gallery}}

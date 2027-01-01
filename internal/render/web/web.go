@@ -40,6 +40,14 @@ type Data struct {
 	Location  *time.Location
 	Locale    *i18n.Locale
 	Theme     Theme // colors of the banknotes
+	Live      *Live // set if the report is served and follows the logs
+}
+
+// Live describes the state of a served report.
+type Live struct {
+	Version  int64         // of the sessions
+	Interval time.Duration // between two requests for changes
+	Keys     []int         // identify the sessions, in the same order
 }
 
 // source names the tools of the report. Cards always showed the identifier of

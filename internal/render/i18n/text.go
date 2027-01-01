@@ -42,6 +42,9 @@ type Text struct {
 	Overview string
 
 	GeneratedFormat string
+	UpdatedFormat   string // replaces GeneratedFormat in a live report
+	Live            string // switch for live updates
+	Disconnected    string
 	DailyUsage      string
 	WeeklyUsage     string
 	ShowTable       string
@@ -146,6 +149,9 @@ var english = &Locale{
 		Session:         Noun{"session", "sessions"},
 		Overview:        "Overview",
 		GeneratedFormat: "Generated %s",
+		UpdatedFormat:   "Updated %s",
+		Live:            "Live",
+		Disconnected:    "Connection lost",
 		DailyUsage:      "Usage per day",
 		WeeklyUsage:     "Usage per week",
 		ShowTable:       "Show as table",
@@ -246,6 +252,9 @@ var turkish = &Locale{
 		Session:         Noun{"oturum", "oturum"},
 		Overview:        "Genel bakış",
 		GeneratedFormat: "Oluşturulma: %s",
+		UpdatedFormat:   "Güncellenme: %s",
+		Live:            "Canlı",
+		Disconnected:    "Bağlantı kesildi",
 		DailyUsage:      "Günlük kullanım",
 		WeeklyUsage:     "Haftalık kullanım",
 		ShowTable:       "Tablo olarak göster",
@@ -319,6 +328,7 @@ var turkish = &Locale{
 //   - CacheMisses, Compactions, WeeklyUsage, and the badge names
 //   - the gender of "amûr" (TopTool, ToolMaestro), masculine in Wîkîferheng
 //   - months and weekdays: CLDR has other names, such as "sibat" and "yşm"
+//   - UpdatedFormat "nûvekirin" (WordPress): also "nûkirin" and "hildemandin" there
 //   - apostrophes before endings, as in "cache'ê" and "API'yê"
 var kurmanji = &Locale{
 	Code:    "kmr",
@@ -354,6 +364,9 @@ var kurmanji = &Locale{
 		Session:         Noun{"danişîn", "danişîn"},
 		Overview:        "Nêrîna giştî",
 		GeneratedFormat: "Hat çêkirin: %s",
+		UpdatedFormat:   "Hat nûvekirin: %s",
+		Live:            "Zindî",
+		Disconnected:    "Girêdan qut bû",
 		DailyUsage:      "Bikaranîna rojane",
 		WeeklyUsage:     "Bikaranîna heftane",
 		ShowTable:       "Wek tablo nîşan bide",
@@ -426,6 +439,7 @@ var kurmanji = &Locale{
 //   - Input "هاتوو": WordPress has "تێچوو", which is also the word for cost
 //   - CacheMisses, Turn, WeeklyUsage ("هەفتە" or "حەفتە"), and the badge names
 //   - the month "تەممووز": CLDR has "تەمووز"
+//   - UpdatedFormat "بەڕۆژکرایەوە": also "نوێکرایەوە"; WordPress has the verb only in other forms
 //   - Latin digits: CLDR prefers Arabic ones for ckb
 var sorani = &Locale{
 	Code:    "ckb",
@@ -462,6 +476,9 @@ var sorani = &Locale{
 		Session:         Noun{"دانیشتن", "دانیشتن"},
 		Overview:        "پوختەی گشتی",
 		GeneratedFormat: "دروستکراوە: %s",
+		UpdatedFormat:   "بەڕۆژکرایەوە: %s",
+		Live:            "ڕاستەوخۆ",
+		Disconnected:    "پەیوەندی پچڕا",
 		DailyUsage:      "بەکارهێنانی ڕۆژانە",
 		WeeklyUsage:     "بەکارهێنانی هەفتانە",
 		ShowTable:       "وەک خشتە پیشانی بدە",

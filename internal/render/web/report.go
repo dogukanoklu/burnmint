@@ -1,6 +1,8 @@
 package web
 
 import (
+	"encoding/json"
+	"fmt"
 	"html/template"
 	"io"
 	"maps"
@@ -34,6 +36,7 @@ type reportView struct {
 	Total, Cost, Saved, HitRate string // headline
 	SavedLabel, SavedClass      string
 
+	Live     bool
 	Partial  bool
 	Badges   []reportBadge
 	NoBadges bool // none is earned
@@ -54,18 +57,27 @@ type reportBadge struct {
 	Earned bool
 }
 
-// reportData is read by the script of the report. Times are minutes since 1970
-// on the local clock, so that the script needs no time zone.
+// reportData is read by the script of the report.
 type reportData struct {
-	Text      i18n.Text
-	Format    i18n.Format
+	Text     i18n.Text
+	Format   i18n.Format
+	Interval int64 `json:",omitempty"` // milliseconds between updates of a live report
+	usageData
+}
+
+// usageData holds sessions and the tables that they refer to. A live report
+// receives it again with only the sessions that changed. Times are minutes
+// since 1970 on the local clock, so that the script needs no time zone.
+type usageData struct {
+	Version   int64 `json:",omitempty"`
 	Now       int64
 	Providers []Provider
 	Projects  []string
 	Models    []reportModel
 	Tools     []string
-	Badges    map[string][]persona.Badge // by provider
+	Badges    map[string][]persona.Badge // by provider; "" stands for all
 	Sessions  []reportSession
+	Removed   []int `json:",omitempty"` // keys; to be applied before Sessions
 }
 
 type reportModel struct {
@@ -74,6 +86,7 @@ type reportModel struct {
 }
 
 type reportSession struct {
+	Key      int `json:",omitempty"` // only in a live report
 	ID       string
 	Provider string
 	Project  int // index of the project
@@ -134,6 +147,7 @@ func ReportHTML(w io.Writer, d Data) error {
 		SavedLabel: text.CacheSaved,
 		SavedClass: "mint",
 
+		Live:    d.Live != nil,
 		Partial: sum.Cost.Partial(),
 		Data:    d.reportData(),
 		Gallery: d.gallery(cards, nil),
@@ -161,10 +175,58 @@ func ReportHTML(w io.Writer, d Data) error {
 	return execute(w, "report.html.tmpl", view)
 }
 
+// ReportChanges writes what a live report needs to catch up as JSON: the
+// sessions for whose index changed returns true, and the keys of removed ones.
+// Unlike in ReportHTML, there may be no sessions.
+func ReportChanges(w io.Writer, d Data, changed func(int) bool, removed []int) error {
+	data := d.usageData(changed)
+	data.Removed = removed
+	return writeJSON(w, data)
+}
+
+// ReportCards writes the images of the cards as JSON, in the order of the
+// gallery of a live report.
+func ReportCards(w io.Writer, d Data) error {
+	cards, err := MintmarkCards(d)
+	if err != nil {
+		return err
+	}
+	data := struct {
+		Version int64
+		Period  string
+		Titles  []string
+		Images  []template.URL
+	}{Version: d.Live.Version, Period: d.period()}
+	for _, c := range cards {
+		data.Titles = append(data.Titles, c.Title)
+		data.Images = append(data.Images, c.Image())
+	}
+	return writeJSON(w, data)
+}
+
+func writeJSON(w io.Writer, data any) error {
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		return fmt.Errorf("write report data: %w", err)
+	}
+	return nil
+}
+
 func (d Data) reportData() reportData {
-	data := reportData{
-		Text: d.Locale.Text, Format: d.Locale.Format(), Now: d.minutes(d.Generated), Providers: d.Providers,
-		Badges: make(map[string][]persona.Badge),
+	data := reportData{Text: d.Locale.Text, Format: d.Locale.Format(), usageData: d.usageData(func(int) bool { return true })}
+	if d.Live != nil {
+		data.Interval = d.Live.Interval.Milliseconds()
+	}
+	return data
+}
+
+// usageData includes the sessions for whose index include returns true.
+func (d Data) usageData(include func(int) bool) usageData {
+	data := usageData{
+		Now: d.minutes(d.Generated), Providers: d.Providers,
+		Badges: map[string][]persona.Badge{"": persona.Assign(d.Summary, d.Tools)},
+	}
+	if d.Live != nil {
+		data.Version = d.Live.Version
 	}
 	for _, p := range d.Providers {
 		var stats []analytics.SessionStats
@@ -178,10 +240,16 @@ func (d Data) reportData() reportData {
 	}
 
 	projects, models, tools := make(index), make(index), make(index)
-	for _, s := range d.Sessions {
+	for i, s := range d.Sessions {
+		if !include(i) {
+			continue
+		}
 		row := reportSession{
 			ID: s.ID, Provider: s.Provider, Project: int(projects.of(s.Project)), Last: d.minutes(s.LastActiveAt),
 			Compactions: s.Compactions,
+		}
+		if d.Live != nil {
+			row.Key = d.Live.Keys[i]
 		}
 		remaining := maps.Clone(s.ToolCounts)
 		previous := int64(0)

@@ -87,26 +87,50 @@
   /* ---------- Data ---------- */
 
   const providerTitle = Object.fromEntries(data.Providers.map(p => [p.Name, p.Title]));
-  const sessions = data.Sessions.map(row => {
-    const session = {
-      id: row.ID, provider: row.Provider, project: data.Projects[row.Project], last: row.Last,
-      compactions: row.Compactions, tools: row.Tools || [], turns: [],
-    };
+  const sessions = [];
+  let allTurns = [], badges = {};
+  let [now, today, firstDay, lastDay] = [0, 0, 0, 0];
+  let usedDays = new Set(); // with tokens
+  const readRow = (row, tables, session) => {
+    Object.assign(session, {
+      key: row.Key, id: row.ID, provider: row.Provider, project: tables.Projects[row.Project], last: row.Last, compactions: row.Compactions,
+      tools: (row.Tools || []).map((v, i) => i % 2 ? v : tables.Tools[v]), // pairs of name and calls
+    });
     let at = 0;
-    (row.Turns || []).forEach((v, i) => {
+    session.turns = (row.Turns || []).map((v, i) => {
       at += v[0];
       const [, model, input, write, read, output, price, saving, flags, ...tools] = v;
       const context = input + write + read;
-      session.turns.push({
+      const { Name: name, Priced: priced } = tables.Models[model];
+      return {
         session, number: i + 1, at, day: dayOf(at), input, write, read, output, context, tokens: context + output,
-        model: data.Models[model].Name, unpriced: !data.Models[model].Priced && context + output > 0,
-        cost: price / 1e6, saved: saving / 1e6, flags, tools,
-      });
+        model: name, unpriced: !priced && context + output > 0,
+        cost: price / 1e6, saved: saving / 1e6, flags, tools: tools.map(tool => tables.Tools[tool]),
+      };
     });
-    return session;
-  });
-  const allTurns = sessions.flatMap(session => session.turns);
-  const today = dayOf(data.Now);
+  };
+  // load adds sessions. In a live report, it also replaces and removes them.
+  // Replaced ones stay the same object, which keeps them open and in place.
+  const load = tables => {
+    const removed = new Set(tables.Removed);
+    const kept = sessions.filter(session => !removed.has(session.key));
+    if (kept.length < sessions.length) sessions.splice(0, sessions.length, ...kept);
+    const known = new Map(sessions.filter(session => session.key).map(session => [session.key, session]));
+    for (const row of tables.Sessions || []) {
+      let session = known.get(row.Key);
+      if (!session) sessions.push(session = {});
+      readRow(row, tables, session);
+    }
+    allTurns = sessions.flatMap(session => session.turns);
+    badges = tables.Badges;
+    now = tables.Now;
+    today = dayOf(now);
+    usedDays = new Set(allTurns.filter(t => t.tokens > 0).map(t => t.day));
+    firstDay = [...usedDays].reduce((a, b) => Math.min(a, b), today);
+    lastDay = [...usedDays].reduce((a, b) => Math.max(a, b), firstDay);
+  };
+  load(data);
+  delete data.Sessions; // large, and no longer needed
 
   const sum = turns => {
     const t = {
@@ -161,11 +185,14 @@
     Object.assign(filters, changes);
     dropMissing();
     view.limit = 25;
+    writeHash();
+    render();
+  };
+  const writeHash = () => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString();
     try {
       history.replaceState(null, '', query ? `#${query}` : location.pathname + location.search);
     } catch { /* some viewers do not allow this; the filters work without */ }
-    render();
   };
   const toggle = (key, value) => update({ [key]: filters[key] === value ? '' : value });
   const toggleDays = (from, to) => {
@@ -186,12 +213,9 @@
     view.limit = 25;
   };
 
-  const usedDays = new Set(allTurns.filter(t => t.tokens > 0).map(t => t.day));
-  const firstDay = [...usedDays].reduce((a, b) => Math.min(a, b), today);
-  const lastDay = [...usedDays].reduce((a, b) => Math.max(a, b), firstDay);
   const setRange = controls.dateRange($('range'), $('range-popover'), [$('from'), $('to')], {
     months: F.Months, weekdays: F.Weekdays, name: longDay, iso: isoDay, parse: value => validDay(value) ? parseDay(value) : undefined,
-    used: day => usedDays.has(day), first: firstDay, last: Math.max(today, lastDay),
+    used: day => usedDays.has(day), get first() { return firstDay; }, get last() { return Math.max(today, lastDay); },
     change: (from, to) => update({ from: from === null ? '' : isoDay(from), to: to === null ? '' : isoDay(to) }),
   });
   const setOptions = Object.fromEntries(['project', 'model'].map(key => [key, controls.dropdown($(key), value => update({ [key]: value }))]));
@@ -229,7 +253,7 @@
         h('span', { class: 'mono note' }, r.note),
         h('span', { class: 'track' }, h('i', { class: r.series || 's0', 'width%': r.amount / highest * 100 })),
       ];
-      return h('li', {}, r.on ? h('button', { type: 'button', on: r.on, 'aria-pressed': r.pressed === undefined ? null : String(r.pressed) }, content) : content);
+      return h('li', {}, r.on ? h('button', { type: 'button', on: r.on, 'data-key': r.full || r.name, 'aria-pressed': r.pressed === undefined ? null : String(r.pressed) }, content) : content);
     }));
     if (!rows.length) $(id).append(h('li', {}, '-'));
   };
@@ -245,7 +269,7 @@
     $('saved').className = t.saved < 0 ? 'amber' : 'mint';
     $('saved-label').textContent = t.saved < 0 ? T.CacheSurcharge : T.CacheSaved;
     $('hit').textContent = percent(t.hit);
-    const recent = sum(turns.filter(turn => !(turn.flags & UNDATED) && turn.at > data.Now - DAY)).tokens;
+    const recent = sum(turns.filter(turn => !(turn.flags & UNDATED) && turn.at > now - DAY)).tokens;
     $('recent').hidden = !recent;
     $('recent').querySelector('dd').textContent = short(recent);
   };
@@ -517,7 +541,7 @@
     h('tbody', {}, turns.map(t => h('tr', {},
       h('td', { class: 'mono' }, isolate(`#${number(t.number)}`), t.flags & MISSED_CACHE ? h('span', { class: 'miss', role: 'img', 'data-tip': T.CacheMisses, 'aria-label': T.CacheMisses }) : null),
       h('td', { class: 'mono' }, t.flags & UNDATED ? '-' : dateTime(t.at)),
-      linked && h('td', {}, h('button', { type: 'button', class: 'link', 'data-tip': tips(isolate(t.session.project), isolate(t.session.id)), on: () => reveal(t.session) }, bdi(cut(folder(t.session.project), 24)))),
+      linked && h('td', {}, h('button', { type: 'button', class: 'link', 'data-key': `${t.session.id}#${t.number}`, 'data-tip': tips(isolate(t.session.project), isolate(t.session.id)), on: () => reveal(t.session) }, bdi(cut(folder(t.session.project), 24)))),
       h('td', { class: 'mono' }, bdi(t.model)),
       [t.context, t.output, t.write, t.read].map(n => h('td', { class: 'num' }, short(n))),
       h('td', { class: 'num amber' }, cost({ cost: t.cost, partial: t.unpriced }))))));
@@ -588,6 +612,7 @@
   };
 
   let rows = []; // sessions that match the filters
+  const rowIndex = session => session.key ?? sessions.indexOf(session); // stable in a live report
   const visibleRows = () => {
     const query = view.query.trim().toLowerCase();
     const sign = view.ascending ? 1 : -1;
@@ -632,7 +657,7 @@
     view.open.add(session);
     view.limit = Math.max(view.limit, visibleRows().findIndex(x => x.session === session) + 1);
     renderSessions();
-    const body = $(`session-${sessions.indexOf(session)}`);
+    const body = $(`session-${rowIndex(session)}`);
     const list = $('session-list');
     list.scrollIntoView({ block: 'start' });
     list.scrollTop += body.getBoundingClientRect().top - $('sessions').tHead.rows[0].cells[0].getBoundingClientRect().bottom;
@@ -650,23 +675,22 @@
         for (let i = 0; i < session.tools.length; i += 2) add(session.tools[i], session.tools[i + 1]);
       }
     }
-    return [...counts].map(([tool, n]) => [data.Tools[tool], n]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    return [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   };
 
   const renderBadges = () => {
-    if (!filters.provider && !renderBadges.changed) return; // as in the page
-    renderBadges.changed = true;
-    renderBadges.all ??= [...document.querySelectorAll('.badges .earned')].map(item => item.dataset.badge);
-    const earned = filters.provider ? data.Badges[filters.provider] || [] : renderBadges.all;
+    const earned = badges[filters.provider] || [];
     for (const item of document.querySelectorAll('[data-badge]')) item.classList.toggle('earned', earned.includes(item.dataset.badge));
     $('no-badges').hidden = earned.length > 0;
   };
 
   /* ---------- Page ---------- */
 
+  let shown = []; // the turns on the page and their sum
   const render = () => {
     const turns = allTurns.filter(t => matches(t, filters));
     const t = sum(turns);
+    shown = [turns, t];
     renderControls();
     renderHeadline(turns, t);
     renderBadges();
@@ -708,7 +732,7 @@
     rows = [...group(turns, turn => turn.session)].map(([session, list]) => {
       const total = sum(list);
       return {
-        ...total, session, list, index: sessions.indexOf(session), id: session.id, provider: session.provider, project: session.project,
+        ...total, session, list, index: rowIndex(session), id: session.id, provider: session.provider, project: session.project,
         compactions: total.compactions + extraCompactions(list), last: whole() ? session.last : total.last,
       };
     }).filter(x => x.tokens > 0);
@@ -725,7 +749,116 @@
       const chart = svg.parentElement;
       if (chart.classList.contains('recent')) chart.scrollLeft = chart.scrollWidth;
       else if (F.RTL) chart.scrollLeft = -chart.scrollWidth;
+      chartStart.set(chart, chart.scrollLeft);
     }
+  };
+  const chartStart = new Map(); // scroll position of each chart after drawing
+
+  // redraw renders new data in place: what the reader scrolled stays where it
+  // is, and the focus returns to the same control. Filters follow the data:
+  // periods up to today move on with the day, and missing projects are dropped.
+  let drawnDay = today;
+  const redraw = () => {
+    const days = [...document.querySelectorAll('#controls [data-days]')].map(b => Number(b.dataset.days));
+    const period = !filters.to && days.find(n => n && filters.from === isoDay(drawnDay - n + 1));
+    if (period) filters.from = isoDay(today - period + 1);
+    drawnDay = today;
+    const before = JSON.stringify(filters);
+    dropMissing();
+    if (period || JSON.stringify(filters) !== before) writeHash();
+
+    // Hidden charts have no scroll position.
+    const moved = $('analysis').hidden ? [] : [...chartStart].filter(([chart, start]) => chart.scrollLeft !== start).map(([chart]) => [chart, chart.scrollLeft]);
+    const { scrollTop } = $('session-list');
+    const focused = document.activeElement;
+    const area = focused.parentElement?.closest('[id]')?.id;
+    const controlsOf = id => [...$(id)?.querySelectorAll('button, a, input, summary') || []];
+    const position = area ? controlsOf(area).indexOf(focused) : -1;
+    const { key } = focused.dataset; // of controls in lists whose order changes
+    render();
+    for (const [chart, left] of moved) chart.scrollLeft = left;
+    $('session-list').scrollTop = scrollTop;
+    if (position >= 0 && !focused.isConnected) {
+      const controls = controlsOf(area);
+      (key === undefined ? controls[position] : controls.find(c => c.dataset.key === key))?.focus({ preventScroll: true });
+    }
+    $('partial').hidden = !allTurns.some(t => t.unpriced);
+  };
+
+  /* ---------- Live updates ---------- */
+
+  // follow asks the server for changes while the switch is on and the page is
+  // visible. The server does nothing in between.
+  const follow = () => {
+    const button = $('live');
+    let [version, cardsVersion] = [data.Version, data.Version];
+    let [on, busy, timer] = [true, false, 0];
+    let [received, receivedAt] = [now, Date.now()];
+
+    const show = lost => {
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('lost', on && lost);
+      const text = on && lost ? T.Disconnected : T.Live;
+      const caption = button.querySelector('[role="status"]');
+      if (caption.textContent !== text) caption.textContent = text;
+      $('generated').textContent = T.UpdatedFormat.replace('%s', dateTime(now));
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      if (on && !document.hidden) timer = setTimeout(poll, data.Interval);
+    };
+    const poll = async () => {
+      clearTimeout(timer);
+      if (busy || !on || document.hidden) return;
+      // Redrawing would replace the options of an open menu.
+      const choosing = () => document.querySelector('.popover:popover-open');
+      if (choosing()) { schedule(); return; }
+      busy = true;
+      let changes = null, lost = false;
+      try {
+        const response = await fetch(`data?since=${version}`);
+        if (!response.ok) throw new Error(response.statusText);
+        if (response.status !== 204) changes = await response.json();
+      } catch { lost = true; }
+      busy = false;
+      schedule();
+      if (!on || choosing()) return; // the next request gets the same changes
+      if (changes) {
+        // The page has parts that exist only for certain sources.
+        const names = list => (list || []).map(p => p.Name).join();
+        if (changes.Providers && names(changes.Providers) !== names(data.Providers)) { location.reload(); return; }
+        version = changes.Version;
+        load(changes);
+        [received, receivedAt] = [now, Date.now()];
+        redraw();
+      } else if (!lost) {
+        // Time passes without new usage as well.
+        const before = [now, today];
+        now = received + Math.floor((Date.now() - receivedAt) / 60000);
+        today = dayOf(now);
+        if (today !== before[1]) redraw(); else if (now !== before[0]) renderHeadline(...shown);
+      }
+      show(lost);
+    };
+    button.addEventListener('click', () => { on = !on; show(false); if (on) poll(); else clearTimeout(timer); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else poll(); });
+    // The cards are large, so they are updated only when they are opened.
+    $('share').addEventListener('click', async () => {
+      if (cardsVersion === version) return;
+      try {
+        const response = await fetch('cards');
+        if (!response.ok) return;
+        const cards = await response.json();
+        const images = [...document.querySelectorAll('#cards img')];
+        if (cards.Images.length !== images.length) { location.reload(); return; } // other sources
+        images.forEach((image, i) => { [image.src, image.alt] = [cards.Images[i], cards.Titles[i]]; });
+        document.querySelectorAll('.dots button').forEach((dot, i) => dot.setAttribute('aria-label', cards.Titles[i]));
+        $('card-name').textContent = document.querySelector('#cards .current img').alt;
+        document.querySelector('.gallery-title bdi').textContent = cards.Period;
+        cardsVersion = cards.Version;
+      } catch { /* the page shows that the connection is lost */ }
+    });
+    schedule();
   };
 
   $('controls').addEventListener('click', event => {
@@ -745,4 +878,5 @@
 
   readHash();
   render();
+  if ($('live')) follow();
 })();

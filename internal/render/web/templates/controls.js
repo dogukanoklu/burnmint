@@ -118,7 +118,7 @@ const controls = (() => {
 
   // dateRange picks a range of days, which are numbers counted from 1970-01-01.
   // Options are the texts and functions {months, weekdays, name(day), iso(day),
-  // parse(text), used(day), first, last, change(from, to)}.
+  // parse(text), used(day), first, last, change(from, to)}. The first and last day may change.
   const dateRange = (button, panel, inputs, o) => {
     const [title, grid] = [panel.querySelector('.calendar-title span'), panel.querySelector('.month')];
     const monthOf = day => { const d = new Date(day * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -207,7 +207,6 @@ const controls = (() => {
       if (anchor !== null) paint(Math.min(anchor, focused), Math.max(anchor, focused));
     });
     inputs.forEach((input, i) => {
-      input.placeholder = o.iso(i ? o.last : o.first);
       input.addEventListener('change', () => {
         const day = input.value.trim() ? o.parse(input.value.trim()) : null;
         if (day === undefined) {
@@ -232,7 +231,10 @@ const controls = (() => {
 
     return (from, to) => {
       range = [from, to];
-      inputs.forEach((input, i) => { input.value = range[i] === null ? '' : o.iso(range[i]); });
+      inputs.forEach((input, i) => {
+        input.value = range[i] === null ? '' : o.iso(range[i]);
+        input.placeholder = o.iso(i ? o.last : o.first);
+      });
       button.classList.toggle('active', from !== null || to !== null);
     };
   };
