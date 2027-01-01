@@ -71,34 +71,71 @@ type toolUse struct {
 
 // ParseFile implements provider.Provider. Malformed lines are skipped.
 func (p *Provider) ParseFile(path string, opts provider.ParseOptions) (model.Session, error) {
-	root, err := p.rootDir()
+	r, err := p.Follow(path, opts)
 	if err != nil {
 		return model.Session{}, err
 	}
-	f, err := os.Open(path)
+	return r.Read()
+}
+
+// Follow implements provider.Follower.
+func (p *Provider) Follow(path string, opts provider.ParseOptions) (provider.LogReader, error) {
+	root, err := p.rootDir()
+	if err != nil {
+		return nil, err
+	}
+	return &logReader{path: path, folder: projectFolder(root, path), opts: opts}, nil
+}
+
+// tailSize is the number of bytes that identify the part of a log already read.
+const tailSize = 64
+
+// logReader implements provider.LogReader.
+type logReader struct {
+	path, folder string
+	opts         provider.ParseOptions
+	parser       *sessionParser
+	offset       int64  // end of the part already read
+	tail         []byte // the last bytes before offset
+}
+
+func (r *logReader) Read() (model.Session, error) {
+	f, err := os.Open(r.path)
 	if err != nil {
 		return model.Session{}, fmt.Errorf("open Claude log: %w", err)
 	}
 	defer f.Close()
 
-	sp := newSessionParser(path, projectFolder(root, path), opts)
-	// Lines can be megabytes long, which rules out bufio.Scanner.
-	r := bufio.NewReader(f)
+	if r.parser == nil || !r.continues(f) {
+		r.parser = newSessionParser(r.path, r.folder, r.opts)
+		r.offset, r.tail = 0, nil
+	}
+	if _, err := f.Seek(r.offset, io.SeekStart); err != nil {
+		return model.Session{}, fmt.Errorf("read Claude log %s: %w", r.path, err)
+	}
+	in := bufio.NewReaderSize(f, 64<<10)
+	var line []byte // reused, because lines can be megabytes long
 	for {
-		line, err := r.ReadBytes('\n')
+		line, err = readLine(in, line[:0])
 		if err != nil && !errors.Is(err, io.EOF) {
-			return model.Session{}, fmt.Errorf("read Claude log %s: %w", path, err)
+			return model.Session{}, fmt.Errorf("read Claude log %s: %w", r.path, err)
 		}
 		var rec record
-		if json.Unmarshal(line, &rec) == nil {
-			sp.add(rec)
+		valid := json.Unmarshal(line, &rec) == nil
+		if valid {
+			r.parser.add(rec)
+		}
+		// A last line that is still being written is read again next time.
+		if err == nil || valid {
+			r.offset += int64(len(line))
+			r.tail = append(r.tail[:0], line[max(0, len(line)-tailSize):]...)
 		}
 		if err != nil {
 			break
 		}
 	}
 
-	s := sp.session
+	s := r.parser.session
 	if s.LastActiveAt.IsZero() {
 		info, err := f.Stat()
 		if err != nil {
@@ -107,6 +144,24 @@ func (p *Provider) ParseFile(path string, opts provider.ParseOptions) (model.Ses
 		s.LastActiveAt = info.ModTime().UTC()
 	}
 	return s, nil
+}
+
+// continues reports whether f still contains what was read last.
+func (r *logReader) continues(f *os.File) bool {
+	tail := make([]byte, len(r.tail))
+	_, err := f.ReadAt(tail, r.offset-int64(len(tail)))
+	return (err == nil || errors.Is(err, io.EOF)) && bytes.Equal(tail, r.tail)
+}
+
+// readLine appends the next line to line, including its end.
+func readLine(r *bufio.Reader, line []byte) ([]byte, error) {
+	for {
+		part, err := r.ReadSlice('\n')
+		line = append(line, part...)
+		if !errors.Is(err, bufio.ErrBufferFull) {
+			return line, err
+		}
+	}
 }
 
 // sessionParser accumulates the records of one log file.

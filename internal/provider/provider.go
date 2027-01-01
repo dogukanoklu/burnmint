@@ -34,6 +34,21 @@ type Provider interface {
 	ParseFile(path string, opts ParseOptions) (model.Session, error)
 }
 
+// Follower is implemented by providers whose logs only grow, so that an open
+// view does not have to read them from the start after each change.
+type Follower interface {
+	// Follow returns a reader of the session log at path.
+	Follow(path string, opts ParseOptions) (LogReader, error)
+}
+
+// LogReader reads a growing session log. It is not safe for concurrent use.
+type LogReader interface {
+	// Read parses what was added since the last call and returns the whole
+	// session, which shares memory with later results. If the log was replaced,
+	// it starts over.
+	Read() (model.Session, error)
+}
+
 var registered = make(map[string]Provider)
 
 // Register adds p to the registry. Adapters call it from an init function, so

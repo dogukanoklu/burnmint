@@ -243,3 +243,52 @@ func TestGuessProjectKeepsHomeWhole(t *testing.T) {
 		t.Errorf("Project = %q, want %q", s.Project, want)
 	}
 }
+
+// Reading a log piece by piece must give the same session as reading it once.
+func TestFollow(t *testing.T) {
+	content, err := os.ReadFile(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "-home-dev-sample-app", sessionID+".jsonl")
+	if err := os.Mkdir(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write := func(data []byte) {
+		t.Helper()
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	root := filepath.Dir(filepath.Dir(path))
+	r, err := New(root).Follow(path, provider.ParseOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(step string) {
+		t.Helper()
+		got, err := r.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := parse(t, root, path, provider.ParseOptions{}); !reflect.DeepEqual(got, want) {
+			t.Fatalf("%s\n got: %+v\nwant: %+v", step, got, want)
+		}
+	}
+	for end := 0; end < len(content); end += 97 { // mostly within a line
+		write(content[:end])
+		check("partial log")
+	}
+	write(content)
+	check("whole log")
+	if offset := r.(*logReader).offset; offset != int64(len(content)) {
+		t.Errorf("offset = %d, want the size %d", offset, len(content))
+	}
+	check("unchanged log")
+
+	lines := strings.SplitAfter(string(content), "\n")
+	write([]byte(strings.Join(lines[:3], "")))
+	check("shorter log")
+	write([]byte(strings.Join(lines[3:], "") + strings.Join(lines, "")))
+	check("replaced by a longer log")
+}
