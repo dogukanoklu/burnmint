@@ -175,7 +175,7 @@ func TestTranslationsMatchEnglish(t *testing.T) {
 func TestTranslationsAreNotEnglish(t *testing.T) {
 	same := map[string][]string{
 		"tr":  {"Model", "Cards.Name"},
-		"kmr": {"Model", "Cards.CacheWord", "Cards.Name"},
+		"kmr": {"Model", "Cards.Name"},
 		"ckb": {"Cards.RecordLabel", "Cards.Name"},
 	}
 	source := texts(english)

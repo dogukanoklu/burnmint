@@ -322,36 +322,34 @@ var turkish = &Locale{
 }
 
 // Unconfirmed, for a native speaker to review:
-//   - cache: also "pêşbîr" (Wîkîferheng, Firefox) and "pêşhiş" (WordPress)
-//   - Output "derketin", Input "ketan": WordPress has "deran" and "ketan"
-//   - Turn "ger": also "dor"
-//   - CacheMisses, Compactions, WeeklyUsage, and the badge names
-//   - the gender of "amûr" (TopTool, ToolMaestro), masculine in Wîkîferheng
-//   - months and weekdays: CLDR has other names, such as "sibat" and "yşm"
-//   - UpdatedFormat "nûvekirin" (WordPress): also "nûkirin" and "hildemandin" there
-//   - apostrophes before endings, as in "cache'ê" and "API'yê"
+//   - cache "pêşbîr" (Wîkîferheng, Firefox): WordPress has "pêşhiş" and "bîrgeh"
+//   - CacheHit "lêdan": only in WordPress; CacheMisses: no source found
+//   - the gender of "amûr" (TopTool, ToolMaestro): feminine in journals and mostly
+//     in Wikipedia, masculine in Wîkîferheng
+//   - the wordplay in the badge names
+//   - apostrophes before endings, as in "API'yê"
 var kurmanji = &Locale{
 	Code:    "kmr",
 	decimal: ",", group: ".",
 	thousand: "k", million: "M", billion: "B",
 	percentLeading: true,
 	months: [12]string{
-		"Rêbendan", "Reşemî", "Adar", "Avrêl", "Gulan", "Pûşper",
-		"Tîrmeh", "Gelawêj", "Rezber", "Kewçêr", "Sermawez", "Berfanbar",
+		"Rêbendan", "Sibat", "Adar", "Nîsan", "Gulan", "Hezîran",
+		"Tîrmeh", "Tebax", "Îlon", "Cotmeh", "Mijdar", "Berfanbar",
 	},
-	weekdays: [7]string{"Yek", "Duş", "Sêş", "Çar", "Pên", "În", "Şem"},
+	weekdays: [7]string{"Yşm", "Dşm", "Sşm", "Çşm", "Pşm", "Înî", "Şem"},
 	Text: Text{
 		MintmarkFormat:  "KURTEYA %s",
 		ReportTitle:     "Rapora bikaranînê",
 		TokensBurned:    "tokenên şewitî",
 		APICost:         "mesref li gorî API'yê",
-		CacheSaved:      "teserûfa cache'ê",
-		CacheSurcharge:  "mesrefa zêde ya cache'ê",
+		CacheSaved:      "teserûfa pêşbîrê",
+		CacheSurcharge:  "mesrefa zêde ya pêşbîrê",
 		Output:          "derketin",
-		CacheWrite:      "nivîsîna cache'ê",
-		CacheRead:       "xwendina cache'ê",
-		CacheHit:        "rêjeya cache'ê",
-		CacheMisses:     "windakirina cache'ê",
+		CacheWrite:      "nivîsîna pêşbîrê",
+		CacheRead:       "xwendina pêşbîrê",
+		CacheHit:        "rêjeya lêdana pêşbîrê",
+		CacheMisses:     "windakirina pêşbîrê",
 		TopSession:      "danişîna herî biha",
 		TopTurn:         "gera herî biha",
 		TopModel:        "modela sereke",
@@ -381,7 +379,7 @@ var kurmanji = &Locale{
 		Context:         "kontekst",
 		Details:         "Hûrgiliyan nîşan bide",
 		CostliestTurns:  "Gerên herî biha",
-		NoCacheMisses:   "Windakirina cache'ê tune.",
+		NoCacheMisses:   "Windakirina pêşbîrê tune.",
 		Activity:        "Çalakî",
 		Largest:         "Projeyên sereke",
 		ActiveDays:      "rojên çalak",
@@ -410,10 +408,10 @@ var kurmanji = &Locale{
 		Comparison:      "Berawirdkirina çavkaniyan",
 		CostPerMillion:  "mesref ji bo 1M token",
 		Compactions:     "kurtkirina kontekstê",
-		CacheContext:    "Cache û kontekst",
+		CacheContext:    "Pêşbîr û kontekst",
 		TokenMix:        "Dabeşbûna tokenan",
-		Input:           "ketana bê cache",
-		CacheTrend:      "Rêjeya cache'ê bi demê re",
+		Input:           "têketina bê pêşbîr",
+		CacheTrend:      "Rêjeya lêdana pêşbîrê bi demê re",
 		ContextSizes:    "Kontekst di her gerê de",
 		LargestContexts: "Kontekstên herî mezin",
 		ContextHistory:  "Kontekst di danişînê de",
@@ -424,7 +422,7 @@ var kurmanji = &Locale{
 		Day:             Noun{"roj", "roj"},
 		Cards:           kurmanjiCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
-			persona.CacheAlchemist:   {"Kîmyagerê Cache'ê", "Herî kêm %90 ji kontekstê ji cache'ê hat."},
+			persona.CacheAlchemist:   {"Kîmyagerê Pêşbîrê", "Herî kêm %90 ji kontekstê ji pêşbîrê hat."},
 			persona.ContextHoarder:   {"Embarkerê Kontekstê", "Herî kêm %25 ji geran ji 200k tokenan zêdetir bûn."},
 			persona.MidnightCompiler: {"Berhevkarê Nîvê Şevê", "Herî zêde di navbera nîvê şevê û 05:00 de."},
 			persona.ToolMaestro:      {"Maestroyê Amûran", "Amûrekê herî kêm %35 ji bangan kir."},
@@ -434,12 +432,11 @@ var kurmanji = &Locale{
 }
 
 // Unconfirmed, for a native speaker to review:
-//   - Context "کۆنتێکست": ZKurd and WordPress have "پێکهات"
-//   - Compactions "کورتکردنەوە": WordPress has "پەستاندن"
-//   - Input "هاتوو": WordPress has "تێچوو", which is also the word for cost
-//   - CacheMisses, Turn, WeeklyUsage ("هەفتە" or "حەفتە"), and the badge names
-//   - the month "تەممووز": CLDR has "تەمووز"
-//   - UpdatedFormat "بەڕۆژکرایەوە": also "نوێکرایەوە"; WordPress has the verb only in other forms
+//   - Context "کۆنتێکست" (Wikipedia, for pragmatics): ZKurd and WordPress have
+//     "پێکهات", which is also the word for a component in Firefox
+//   - Compactions "کورتکردنەوە", to shorten: for data compression, WordPress has "پەستاندن"
+//   - CacheHit "لێدان": only in WordPress; CacheMisses and Turn: no source found
+//   - the wordplay in the badge names
 //   - Latin digits: CLDR prefers Arabic ones for ckb
 var sorani = &Locale{
 	Code:    "ckb",
@@ -462,7 +459,7 @@ var sorani = &Locale{
 		Output:          "دەرچوو",
 		CacheWrite:      "نووسینی حەشارگە",
 		CacheRead:       "خوێندنەوەی حەشارگە",
-		CacheHit:        "ڕێژەی حەشارگە",
+		CacheHit:        "ڕێژەی لێدانی حەشارگە",
 		CacheMisses:     "لەدەستدانی حەشارگە",
 		TopSession:      "گرانترین دانیشتن",
 		TopTurn:         "گرانترین گەڕ",
@@ -524,8 +521,8 @@ var sorani = &Locale{
 		Compactions:     "کورتکردنەوەی کۆنتێکست",
 		CacheContext:    "حەشارگە و کۆنتێکست",
 		TokenMix:        "دابەشبوونی تۆکن",
-		Input:           "هاتووی بێ حەشارگە",
-		CacheTrend:      "ڕێژەی حەشارگە بە تێپەڕبوونی کات",
+		Input:           "تێخستەی بێ حەشارگە",
+		CacheTrend:      "ڕێژەی لێدانی حەشارگە بە تێپەڕبوونی کات",
 		ContextSizes:    "کۆنتێکست لە هەر گەڕێکدا",
 		LargestContexts: "گەورەترین کۆنتێکستەکان",
 		ContextHistory:  "کۆنتێکست لە ماوەی دانیشتندا",
