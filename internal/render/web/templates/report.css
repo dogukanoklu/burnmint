@@ -272,8 +272,16 @@ th[aria-sort="ascending"] button::after { content: "↑"; }
 .miss { display: inline-block; width: 8px; height: 8px; margin-inline-start: 6px; border-radius: 2px; background: var(--amber); }
 
 .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-body > footer { border-top: 1px solid var(--border); }
-body > footer .page { padding-block: 24px; color: var(--muted); font-size: 13px; }
+body > footer .page { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 32px; padding-block: 0 32px; color: var(--muted); font-size: 13px; }
+/* The milled edge of a coin, with one groove per day. */
+.edge { display: flex; justify-content: space-between; width: 100%; height: 14px; margin-bottom: 12px; }
+.edge i { width: 2px; border-radius: 0 0 1px 1px; transition: background var(--ease); }
+.edge:empty { height: 1px; background: var(--border); }
+.maker { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.maker span { color: var(--muted); font-size: 12px; }
+.notes { width: 100%; }
+.source { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-family: var(--mono); font-size: 12px; text-decoration: none; transition: color var(--ease); }
+.source:hover { color: var(--mint); }
 
 @media (max-width: 900px) {
   .controls { position: static; }
@@ -287,6 +295,7 @@ body > footer .page { padding-block: 24px; color: var(--muted); font-size: 13px;
   .wide > svg { min-width: 860px; }
 }
 @media (max-width: 600px) {
+  .edge i:nth-child(-n + 60) { display: none; }
   main.page { padding-block: 16px 32px; }
   .segments { max-width: 100%; overflow-x: auto; }
   .dropdown.menu-button { max-width: none; }

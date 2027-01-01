@@ -339,6 +339,19 @@
     $('calendar').replaceChildren(drawing(left + weeks * pitch, top + 7 * pitch, { class: 'calendar', 'aria-label': T.Activity }, parts));
   };
 
+  // The footer ends with the last active days, without numbers or tooltips,
+  // because the activity calendar has them.
+  const renderEdge = (turns, last) => {
+    const days = 120;
+    const tokens = new Array(days).fill(0);
+    for (const t of turns) {
+      const i = t.day - last + days - 1;
+      if (i >= 0 && i < days) tokens[i] += t.tokens;
+    }
+    const highest = Math.max(1, ...tokens);
+    $('edge').replaceChildren(...tokens.map(n => h('i', { class: `h${heatLevel(n, highest)}` })));
+  };
+
   const niceStep = v => {
     const power = 10 ** Math.floor(Math.log10(v));
     return [1, 2, 5, 10].map(f => f * power).find(step => v <= step * 1.000001);
@@ -696,7 +709,7 @@
     renderBadges();
     $('analysis').hidden = !t.tokens;
     $('no-matches').hidden = t.tokens > 0;
-    if (!t.tokens) return;
+    if (!t.tokens) { renderEdge([], today); return; }
 
     const active = [...new Set(turns.filter(turn => turn.tokens > 0).map(turn => turn.day))].sort((a, b) => a - b);
     // Turns without tokens may lie outside of the active days.
@@ -712,6 +725,7 @@
       pressed: filters.project === p.name, on: () => toggle('project', p.name),
     })));
     renderActivity(turns, active);
+    renderEdge(turns, active[active.length - 1]);
     const periods = renderUsage(dated, active, modelSeries);
     const models = ranked(turns, turn => turn.model).filter(m => m.tokens > 0);
     tracks('models', models.map(m => ({

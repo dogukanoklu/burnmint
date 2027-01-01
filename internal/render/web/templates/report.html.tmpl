@@ -195,7 +195,10 @@
 </section>
 </main>
 <footer><div class="page">
-  <p>{{.Text.EstimateNote}}<span id="partial"{{if not .Partial}} hidden{{end}}> {{.Text.PartialNote}}</span></p>
+  <div class="edge" id="edge" dir="ltr" aria-hidden="true"></div>
+  <p class="maker mono" dir="ltr"><img src="{{.Favicon}}" alt="" width="16" height="16">burnmint{{with .Version}} <span>{{.}}</span>{{end}}</p>
+  <a class="source" href="https://github.com/dogukanoklu/burnmint" target="_blank" rel="noopener noreferrer" dir="ltr">github.com/dogukanoklu/burnmint{{template "icon-external"}}</a>
+  <p class="notes">{{.Text.EstimateNote}}<span id="partial"{{if not .Partial}} hidden{{end}}> {{.Text.PartialNote}}</span></p>
 </div></footer>
 <dialog class="gallery" id="mintmark" aria-labelledby="mintmark-title">
 {{template "gallery" .Gallery}}

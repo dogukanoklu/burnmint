@@ -37,6 +37,7 @@ type Data struct {
 	Prices    *pricing.Table
 	Providers []Provider // the tools with usage
 	Generated time.Time
+	Version   string // of the program; may be empty
 	Location  *time.Location
 	Locale    *i18n.Locale
 	Theme     Theme // colors of the banknotes

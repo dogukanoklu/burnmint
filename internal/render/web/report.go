@@ -31,6 +31,7 @@ type reportView struct {
 	Providers []Provider
 	Period    string
 	Generated string
+	Version   string
 	Presets   []preset
 
 	Total, Cost, Saved, HitRate string // headline
@@ -141,6 +142,7 @@ func ReportHTML(w io.Writer, d Data) error {
 		Providers: d.Providers,
 		Period:    d.period(),
 		Generated: l.Time(d.Generated.In(d.Location)),
+		Version:   d.Version,
 
 		Total:      l.Number(sum.Usage.Total()),
 		Cost:       l.Cost(sum.Cost),

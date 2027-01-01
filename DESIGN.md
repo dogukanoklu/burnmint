@@ -72,6 +72,7 @@ Evaluate in priority order (or display primary + secondary tags):
 
 ## 6. Report Components
 - **Header:** logo, time of the report, and the `MintMark` button. A live report (`live`) also has a switch for live updates, with a mint dot while on, gray while off, and amber if the connection is lost. Updates keep filters, open sessions, scroll positions, and the focus, and wait while a menu is open. Nothing else on the page shows or promotes the cards.
+- **Footer:** opens with the milled edge of a coin: one groove per day for 120 days (60 on narrow screens) up to the last active one, in the heat levels. It follows the filters and is decoration, so it has no labels or tooltips. Below are the mark with the version, the note on estimates, and a link to the repository, the only one that leaves the page. It loads nothing until it is clicked and sends no referrer.
 - **Filters:** a sticky bar with source (if there are several), period, dates, project, and model. All sections follow it, except the mintmark cards. Badges follow only the source.
 - **Controls:** no native selects, date inputs, or `title` tooltips, because the browser draws them in its own style and language. `templates/controls.js` has the dropdown, the date range picker, and the tooltip. It knows nothing about usage data. All of them work with the keyboard.
 - **Headline:** one card with the exact token total and the period, and blocks for cost, cache savings, hit rate, and the last 24 hours.

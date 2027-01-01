@@ -144,6 +144,17 @@ func TestHelpAndVersion(t *testing.T) {
 	}
 }
 
+func TestShortVersion(t *testing.T) {
+	for version, want := range map[string]string{
+		"v0.1.0": "v0.1.0", "v0.2.0-rc.1": "v0.2.0-rc.1", "v0.1.0+dirty": "v0.1.0", "(devel)": "", "(devel) 02c5f502225f": "",
+		"v0.0.0-20270101160201-02c5f502225f+dirty": "02c5f50", "v0.1.1-0.20270101160201-02c5f502225f": "02c5f50",
+	} {
+		if got := shortVersion(version); got != want {
+			t.Errorf("shortVersion(%q) = %q, want %q", version, got, want)
+		}
+	}
+}
+
 func runFixture(t *testing.T, args string) string {
 	t.Helper()
 	cfg, err := parseArgs(strings.Fields(args))

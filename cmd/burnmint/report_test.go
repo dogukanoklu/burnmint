@@ -205,6 +205,8 @@ try {
   const cells = all('#calendar rect');
   out.calendar = [cells.length, lit('#calendar'), Number(cells.at(-1).getAttribute('y'))];
   out.levels = cells.slice(-7).map(c => c.classList[0]);
+  const grooves = all('#edge i').map(i => i.className);
+  out.edge = [grooves.length, ...grooves.slice(-7)];
   out.trend = [all('#trend rect').length, lit('#trend')];
   out.hours = [all('#hours rect').length, lit('#hours')];
   visit('#from=2026-03-01&to=2026-03-02');
@@ -324,6 +326,7 @@ func TestReportPage(t *testing.T) {
 				"days": []int{1, 1, 1, 0, 0, 1, 2}, "series": []string{"s0", "s1", "s2", "s3"},
 				"legend":   []string{"claude-sonnet-5-6", "claude-opus-5-6", "gemini-3.8-flash", "gemini-3.1-pro, gemini-3.5-flash, " + hostile},
 				"calendar": []int{29*7 + 6, 5, 20 + 5*15}, "levels": []string{"h4", "h1", "h4", "h0", "h0", "h1", "h1"},
+				"edge":  []any{120, "h4", "h1", "h4", "h0", "h0", "h1", "h1"},
 				"trend": []int{3 * 30, 5}, "hours": []int{7 * 24, 5}, "turnTicks": []string{}, "sources": []string{"Antigravity", "Claude Code"},
 				"unpriced": []string{l.Isolate("n/a"), l.Isolate("n/a"), l.Isolate("n/a")}, "misses": number(1),
 				"filters": map[string]string{

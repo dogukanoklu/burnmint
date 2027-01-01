@@ -222,6 +222,7 @@ func (a *app) pageData(sessions []analytics.SessionStats, now time.Time) web.Dat
 		Prices:    a.prices,
 		Providers: titles,
 		Generated: now,
+		Version:   shortVersion(programVersion()),
 		Location:  time.Local,
 		Locale:    a.locale,
 		Theme:     a.theme,

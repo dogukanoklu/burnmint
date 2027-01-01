@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"regexp"
 	"runtime/debug"
 	"strings"
 )
@@ -116,8 +117,25 @@ func writeOption(b *strings.Builder, o option, help string) {
 	b.WriteString(line + "\n")
 }
 
-// versionText names the version recorded by the Go toolchain.
-func versionText() string {
+func versionText() string { return "burnmint " + programVersion() + "\n" }
+
+var pseudoVersion = regexp.MustCompile(`^v[0-9.]+-(?:[0-9a-z.]+\.)?[0-9]{14}-([0-9a-f]{7})[0-9a-f]{5}`)
+
+// shortVersion prepares a version for display in a report. Builds between two
+// releases are named by their commit, and others without a version not at all.
+func shortVersion(version string) string {
+	if m := pseudoVersion.FindStringSubmatch(version); m != nil {
+		return m[1]
+	}
+	if !strings.HasPrefix(version, "v") {
+		return ""
+	}
+	version, _, _ = strings.Cut(version, "+")
+	return version
+}
+
+// programVersion returns the version recorded by the Go toolchain.
+func programVersion() string {
 	version, revision := "(devel)", ""
 	if info, ok := debug.ReadBuildInfo(); ok {
 		if info.Main.Version != "" {
@@ -129,5 +147,5 @@ func versionText() string {
 			}
 		}
 	}
-	return "burnmint " + version + revision + "\n"
+	return version + revision
 }
