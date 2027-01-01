@@ -89,6 +89,8 @@ var commands = []command{
 	{"tools", "Show tool call counts", groupUsage, listFormats, []string{"burnmint tools --since 30d"}},
 	{"watch", "Follow the most recent session live", groupUsage, nil,
 		[]string{"burnmint watch --alert-cost 50 --alert-ctx 250000"}},
+	{"live", "Show the HTML report in a browser and keep it up to date", groupUsage, nil,
+		[]string{"burnmint live --open", "burnmint live --open --since 30d -i 10"}},
 	{"window", "Show a rolling usage window", groupPeriods, viewFormats, []string{"burnmint window --hours 5"}},
 	{"today", "Show daily usage for the last 24 hours", groupPeriods, listFormats, []string{"burnmint today"}},
 	{"week", "Show daily usage for the last 7 days", groupPeriods, listFormats,
@@ -138,6 +140,7 @@ func (o option) appliesTo(command string) bool {
 
 var (
 	fileCommands = []string{"mintmark", "report"}
+	pageCommands = append(slices.Clone(fileCommands), "live")
 	dataCommands = []string{"latest", "sessions", "projects", "tools", "window", "today", "week", "all"}
 	csvCommands  = []string{"sessions", "projects", "tools", "today", "week", "all"}
 )
@@ -212,7 +215,7 @@ var options = []option{
 			c.hours = 5
 			fs.Func(name, "", floatRange(&c.hours, 0, 1e6))
 		}},
-	{"interval", "i", "SEC", "Polling interval in seconds (default 3)", []string{"watch"},
+	{"interval", "i", "SEC", "Polling interval in seconds (default 3)", []string{"watch", "live"},
 		func(fs *flag.FlagSet, name string, c *config) {
 			c.interval = 3 * time.Second
 			fs.Func(name, "", func(s string) error {
@@ -248,9 +251,9 @@ var options = []option{
 	{"csv", "", "", "Same as --format csv", csvCommands, bindFormat(formatCSV)},
 	{"out", "o", "PATH", "", fileCommands,
 		func(fs *flag.FlagSet, name string, c *config) { fs.StringVar(&c.out, name, "", "") }},
-	{"open", "", "", "Open the result", fileCommands,
+	{"open", "", "", "Open the result", pageCommands,
 		func(fs *flag.FlagSet, name string, c *config) { fs.BoolVar(&c.open, name, false, "") }},
-	{"lang", "", "CODE", "Language: en, tr, kmr (Kurmanji), or ckb (Sorani) (default en)", fileCommands,
+	{"lang", "", "CODE", "Language: en, tr, kmr (Kurmanji), or ckb (Sorani) (default en)", pageCommands,
 		func(fs *flag.FlagSet, name string, c *config) {
 			c.locale = i18n.English
 			fs.Func(name, "", func(s string) (err error) {
@@ -258,7 +261,7 @@ var options = []option{
 				return err
 			})
 		}},
-	{"theme", "", "NAME", "Banknote colors: original or burnmint (default original)", fileCommands,
+	{"theme", "", "NAME", "Banknote colors: original or burnmint (default original)", pageCommands,
 		func(fs *flag.FlagSet, name string, c *config) {
 			fs.Func(name, "", func(s string) (err error) {
 				c.theme, err = web.ParseTheme(s)

@@ -196,9 +196,16 @@ func (a *app) webData(now time.Time) (web.Data, error) {
 	}
 	sessions := analytics.Sessions(parsed, a.prices, analytics.SortDate)
 	if len(sessions) == 0 {
-		return web.Data{}, errors.New("no usage found for the selected filters")
+		return web.Data{}, errNoUsage
 	}
-	used := make([]model.Session, len(sessions)) // parsed also has sessions without usage
+	return a.pageData(sessions, now), nil
+}
+
+var errNoUsage = errors.New("no usage found for the selected filters")
+
+// pageData prepares sessions, sorted by date, for the report and the cards.
+func (a *app) pageData(sessions []analytics.SessionStats, now time.Time) web.Data {
+	used := make([]model.Session, len(sessions))
 	for i, s := range sessions {
 		used[i] = s.Session
 	}
@@ -218,7 +225,7 @@ func (a *app) webData(now time.Time) (web.Data, error) {
 		Location:  time.Local,
 		Locale:    a.locale,
 		Theme:     a.theme,
-	}, nil
+	}
 }
 
 // openFile opens path in the default application.
@@ -227,6 +234,11 @@ func openFile(path string) error {
 	if err != nil {
 		return fmt.Errorf("open report: %w", err)
 	}
+	return openTarget(path)
+}
+
+// openTarget opens an absolute path or a URL in the default application.
+func openTarget(path string) error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":

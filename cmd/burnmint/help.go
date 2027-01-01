@@ -59,6 +59,7 @@ Examples:
   burnmint week                    the last 7 days
   burnmint mintmark --open         shareable PNG cards
   burnmint report --open           detailed HTML report
+  burnmint live --open             the same report, kept up to date
 
 Run 'burnmint help COMMAND' for the flags of a command.
 `)
