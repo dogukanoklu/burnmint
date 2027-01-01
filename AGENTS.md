@@ -8,6 +8,7 @@ Core capabilities:
 - Terminal usage tables, rolling windows, tool breakdowns, and live `+delta` watch stream (`watch`).
 - Shareable, Spotify Wrapped–style set of cards (`mintmark`) as PNG, JPEG, GIF, or SVG, with an optional HTML gallery.
 - Self-contained static HTML report (`report`) built from templates embedded via `//go:embed`.
+- The same report served on the local machine, which follows the logs (`live`).
 
 **Provider-agnostic rule:** Never couple core analytics, pricing, rendering, or CLI routing to Claude Code's `.jsonl` format. Every AI coding tool lives behind an isolated adapter under `internal/provider/` and emits normalized domain types.
 
@@ -43,6 +44,7 @@ burnmint/
 │   │   ├── export/               # JSON and CSV writers
 │   │   ├── i18n/                 # Report translations and number formats
 │   │   └── web/                  # //go:embed HTML/SVG report & mintmark templates
+│   ├── live/                     # In-memory session store and loopback server of `live`
 │   └── watch/                    # Polling loop with (mtime, size) signature cache
 ├── assets/brand/                 # Embedded logo and badge SVGs
 ├── configs/
@@ -79,6 +81,8 @@ type Provider interface {
     ParseFile(path string, opts ParseOptions) (model.Session, error)
 }
 ```
+A provider whose logs only grow should also implement the optional `Follower`, so that `live` reads only what was added.
+
 Adding a new tool requires only:
 1. Implementing `Provider` under `internal/provider/<name>/`.
 2. Registering it in `provider.Registry()`.
@@ -119,13 +123,21 @@ Keep badge assignment deterministic in `internal/persona/`:
 ## 8. CLI & Operational Constraints
 - Subcommands:
   - `latest`, `sessions`, `projects`, `tools`, `window`, `today`, `week`, `all`, `watch`
+  - `live` (serves the report until stopped; starts with live updates on)
   - `mintmark` (writes a directory of cards), `report` (writes one file); see `-o/--out`, `--open`, `--lang`, and `--theme`
   - `help [command]`, `version`
 - Flags: `-p/--project`, `-s/--session`, `-n/--limit`, `--sort {date,cost,tokens}`, `--since {YYYY-MM-DD,7d,2w,today,yesterday}`, `--model`, `--provider`, `--logs NAME=DIR`, `--hours`, `-i/--interval`, `--alert-cost`, `--alert-ctx`, `--prices`, `-f/--format`, `--json`, `--csv`, `--no-color`.
 - **Performance:** In `watch` mode, compare `(modTime, size)` before re-parsing files; emit only single-line `+delta` updates when counts change.
+- **Live report:** `live` reads all logs once and then only what changed.
+  - The store keeps normalized sessions in memory, never log content, and there is no database or cache on disk. Read at most `maxReaders` logs at a time, and reuse line buffers.
+  - The server has no timer. It looks for changes only when a page asks, and pages ask only while the switch is on and the tab is visible. Without changes it answers 204, otherwise with the changed sessions only.
+  - After a change to the store or to parsing, check memory with real logs: about 25 MB in use and a 50 MB peak for 600 MB of logs, and no growth while a log is being written.
 - **Terminal hygiene:** Strip ANSI codes automatically when `NO_COLOR` is set, when `--json`/`--csv` is active, or when stdout is not a TTY.
 - **Formats:** one flag, `-f/--format`, selects the file type; do not add a flag per type. `mintmark` takes `png` (default), `jpeg`, `gif` (animated cards only), `svg`, and `html` (gallery), also several separated by commas; `report` takes `html`; other commands take `table` (default), `json`, and mostly `csv`. `--json` and `--csv` are shorthands.
 - **Flags:** declare each flag once in the `options` table in `args.go`, with the commands it applies to. Parsing, errors, and help follow from it.
 - **Report script:** `templates/report.js` aggregates in the browser, because its filters combine freely. It must match `internal/analytics` and `internal/render/i18n`; `TestReportScript` and `TestReportPage` compare them in a browser. Persona badges are always computed in Go. Generic controls live in `templates/controls.js`, and styles shared with the gallery in `templates/base.css`.
 - **Image export:** `png`, `jpeg`, and `gif` run an installed Chromium-based browser headless, with a temporary profile and name resolution disabled. Do not add an SVG rasterizer dependency.
-- **Privacy:** Local-only execution. No network requests, no telemetry, no external uploads.
+- **Privacy and network:** Local-only execution. No outgoing connections, no telemetry, no external uploads.
+  - The only exception is the server of `live`. It listens on `127.0.0.1` only, never on other interfaces, and only while the command runs.
+  - It answers only requests with its own `Host` and the random token in the path, is read-only, and sends no CORS headers. Its page may connect only to it (`connect-src 'self'`).
+  - Files written by `report` and `mintmark` make no requests at all.

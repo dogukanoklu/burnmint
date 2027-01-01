@@ -71,7 +71,7 @@ Evaluate in priority order (or display primary + secondary tags):
 - `Sprint Burner` — single-day spend exceeds 40% of the period total, with at least 2 active days
 
 ## 6. Report Components
-- **Header:** logo, time of the report, and the `MintMark` button. Nothing else on the page shows or promotes the cards.
+- **Header:** logo, time of the report, and the `MintMark` button. A live report (`live`) also has a switch for live updates, with a mint dot while on, gray while off, and amber if the connection is lost. Updates keep filters, open sessions, scroll positions, and the focus, and wait while a menu is open. Nothing else on the page shows or promotes the cards.
 - **Filters:** a sticky bar with source (if there are several), period, dates, project, and model. All sections follow it, except the mintmark cards. Badges follow only the source.
 - **Controls:** no native selects, date inputs, or `title` tooltips, because the browser draws them in its own style and language. `templates/controls.js` has the dropdown, the date range picker, and the tooltip. It knows nothing about usage data. All of them work with the keyboard.
 - **Headline:** one card with the exact token total and the period, and blocks for cost, cache savings, hit rate, and the last 24 hours.
@@ -87,7 +87,7 @@ Evaluate in priority order (or display primary + secondary tags):
 - **Sessions table:** sortable and searchable, in a container that scrolls on its own. A click on a row opens its details, which show the context over time with compactions (dashed line) and cache misses (amber square), models, tools, costliest turns, and cache misses.
 
 ## 7. Output Rules
-- **Zero external runtime assets:** inline all CSS, SVG, and scripts, so every file works offline.
+- **Zero external runtime assets:** inline all CSS, SVG, and scripts, so every file works offline. Only the page of `live` makes requests, and only to its own local server.
 - **Logo:** use the v2 mark and wordmark from `assets/brand/`.
 - **Languages:** `en` (default), `tr`, `kmr`, and `ckb` in `internal/render/i18n/`. See §8 for layout.
 - **Gallery:** `mintmark -f html` writes `index.html`, a carousel in the same style with links to the image files. The report embeds the same gallery as a dialog. It opens at the card for sharing, and each card can be copied or saved as PNG or SVG. `Esc`, the close button, and a click outside close it. `report.html#mintmark` opens it directly.

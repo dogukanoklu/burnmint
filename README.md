@@ -12,6 +12,7 @@ efficiency in the terminal, as shareable cards, or as an HTML report.
 - Shareable set of cards as images
 - Interactive HTML report in a single file, with filters by tool, period,
   project, and model
+- The same report live in the browser, updated while you work
 - Cards and report in English, Turkish, and Kurdish (Kurmanji and Sorani)
 - JSON and CSV output
 - Single binary with no dependencies and no telemetry
@@ -89,6 +90,23 @@ burnmint watch --alert-cost 50 --alert-ctx 200000
 to send context again that was cached before, usually after a long pause. It
 read back less than half of the previous context and sent at least 20,000 tokens
 anew, as cache writes or as plain input. Antigravity records only the latter.
+
+### Live report
+
+```bash
+burnmint live --open             # open the report and keep it up to date
+burnmint live --open -i 10       # look for changes every 10 seconds instead of 3
+```
+
+`live` serves the report until you press Ctrl+C. It reads all logs once and then
+only what was added. The **Live** switch in the header pauses the updates. While
+it is off, or the tab is in the background, `burnmint` does not touch the disk.
+
+The page is available only on your computer, at an address with a random key
+that changes with every start. `--since` counts from the start of the command and
+does not move on while it runs; use the period filters of the page for that. On a
+computer with several users, leave out `--open` and open the address yourself,
+because others may see the command line of a browser. To share a report, use `burnmint report`.
 
 ### Cards and report
 
