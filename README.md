@@ -13,6 +13,8 @@ efficiency in the terminal, as shareable cards, or as an HTML report.
 - Interactive HTML report in a single file, with filters by tool, period,
   project, and model
 - The same report live in the browser, updated while you work
+- Usage limits of your subscription, in the terminal and the live report, with
+  warnings, if you [turn them on](#usage-limits)
 - Cards and report in English, Turkish, and Kurdish (Kurmanji and Sorani)
 - JSON and CSV output
 - Single binary with no dependencies and no telemetry
@@ -67,6 +69,7 @@ burnmint sessions -n 20 --sort cost # most expensive sessions
 burnmint projects                   # usage by project
 burnmint tools                      # tool call counts
 burnmint window --hours 5           # rolling window
+burnmint limits                     # usage limits of your subscriptions
 burnmint week --model opus          # daily usage; also: today, all
 burnmint sessions --since 7d        # also: a date, today, yesterday
 burnmint projects -f csv            # table, json, or csv
@@ -106,7 +109,8 @@ burnmint live --open -i 10       # look for changes every 10 seconds instead of 
 
 `live` serves the report until you press Ctrl+C. It reads all logs once and then
 only what was added. The **Live** switch in the header pauses the updates. While
-it is off, or the tab is in the background, `burnmint` does not touch the disk.
+it is off, or the tab is in the background, `burnmint` does not touch the disk,
+unless the page is asked to [warn you](#usage-limits).
 
 The address is `http://127.0.0.1:5715/`, so you can bookmark it. If that port is in
 use, `live` tries 5787, 8757, 8715, 1587, and 1557, and then any free port. To
@@ -123,6 +127,48 @@ burnmint live --port 8080             # only this time; fails if it is in use
 Other computers and websites cannot read the page. Other users of the same
 computer can, while `live` is running. `--since` counts from the start of the command and
 does not move on while it runs; use the period filters of the page for that. To share a report, use `burnmint report`.
+
+### Usage limits
+
+The logs do not tell how much of a subscription's limits is left, so `burnmint`
+asks the installed tool:
+
+| Tool | Command it runs | Needs |
+|---|---|---|
+| Claude Code | `claude -p /usage` | a subscription login; the command of the VS Code, Cursor, or Windsurf extension also works |
+| Antigravity | `agy usage --json` | the Antigravity CLI, `agy` 1.5.22 or later, with a Google login |
+
+```bash
+burnmint limits                   # ask once and print them; also: --json
+burnmint live --open --limits     # show them in the live report
+burnmint config set limits on     # always show them in the live report
+burnmint live --limits=false      # but not this time
+```
+
+They are off in `live` until you ask for them, because these tools contact their
+vendor to answer. Until you choose `on` or `off`, `live` names the setting when it
+starts. `burnmint` itself still makes no outgoing connection and reads
+no credentials; for Claude Code it reads the values that the command saved in
+`~/.claude.json`. Neither command calls a model, so asking does not count against
+your limits. Neither vendor documents these outputs for other programs, so a new
+version of a tool may stop them from working.
+
+The header of the live report then shows the fullest short and weekly limit.
+A click lists all of them, the tool closest to a limit first, with the time until they reset, when they are full at
+the current pace, and which projects on this computer used them. The limits are
+those of your account, so use on other computers counts too. A tool is asked
+about once a minute while you use it and every 10 minutes otherwise. After a
+failure the wait doubles from one minute up to 10.
+
+Without a connection the report works as before, but the limits cannot be
+updated: the last values stay, dimmed and marked as not updated, and come back
+within 10 minutes of the connection. A tool without earlier values shows that it
+could not be read.
+
+At 80% the title and icon of the tab change. Turn on the warning at 90% in the
+list to also get a system notification, or a card with a sound if the browser
+may not send one. It works while the page is open, also in the background, where
+it then asks once a minute. A report file from `burnmint report` has no limits.
 
 ### Cards and report
 

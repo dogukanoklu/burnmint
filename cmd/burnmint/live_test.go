@@ -154,7 +154,8 @@ func TestLivePage(t *testing.T) {
 		t.Fatal(err)
 	}
 	stdout, output := io.Pipe()
-	a := &app{config: cfg, providers: cfg.selectProviders(), stdout: output, stderr: io.Discard}
+	settings := filepath.Join(t.TempDir(), "config.json") // not those of the user
+	a := &app{config: cfg, settings: settings, providers: cfg.selectProviders(), stdout: output, stderr: io.Discard}
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
 	ctxAgain, stopAgain := context.WithCancel(t.Context())
@@ -171,12 +172,9 @@ func TestLivePage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A proxy adds the script to the page and lets it change the logs.
-	result := make(chan []byte, 1)
 	var total, cost string
-	mux := http.NewServeMux()
-	mux.HandleFunc("POST /test/{step}", func(_ http.ResponseWriter, r *http.Request) {
-		switch r.PathValue("step") {
+	body := browse(t, browser, target, liveScript, func(step string) {
+		switch step {
 		case "append":
 			add(log("current"))
 			b := &app{config: cfg, providers: cfg.selectProviders(), stderr: io.Discard, prices: pricing.Default()}
@@ -204,15 +202,47 @@ func TestLivePage(t *testing.T) {
 			if err != nil {
 				t.Error(err)
 			}
-			b := &app{config: again, providers: again.selectProviders(), stdout: io.Discard, stderr: io.Discard}
+			b := &app{config: again, settings: settings, providers: again.selectProviders(), stdout: io.Discard, stderr: io.Discard}
 			go func() { done <- b.run(ctxAgain) }()
-		case "result":
-			body, err := io.ReadAll(r.Body)
-			if err != nil {
-				t.Error(err)
-			}
-			result <- body
 		}
+	})
+	stop()
+	stopAgain()
+	if err := <-done; err != nil {
+		t.Errorf("live = %v after it was stopped", err)
+	}
+
+	var got map[string]any
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("result %q: %v", body, err)
+	}
+	for name, want := range map[string]any{
+		"errors": []any{}, "open": []any{true, true}, "turns": "5", "paused": []any{true, "false"}, "menu": []any{true, true},
+		"rows": []any{2., 1.}, "hash": "", "midnight": []any{1., "true"}, "comparison": []any{false, true}, "restarted": []any{"true", false}, "lost": cfg.locale.Text.Disconnected, "total": total, "cost": cost,
+	} {
+		if fmt.Sprint(got[name]) != fmt.Sprint(want) {
+			t.Errorf("%s = %v, want %v", name, got[name], want)
+		}
+	}
+}
+
+// browse opens the report at target in browser, through a proxy that adds script
+// to the page, and returns what the script posts to /test/result. Step handles
+// its other requests to /test/.
+func browse(t *testing.T, browser string, target *url.URL, script string, step func(name string)) []byte {
+	t.Helper()
+	result := make(chan []byte, 1)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /test/{step}", func(_ http.ResponseWriter, r *http.Request) {
+		if name := r.PathValue("step"); name != "result" {
+			step(name)
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+		}
+		result <- body
 	})
 	mux.Handle("/", &httputil.ReverseProxy{
 		Rewrite:      func(r *httputil.ProxyRequest) { r.SetURL(&url.URL{Scheme: target.Scheme, Host: target.Host}) },
@@ -225,7 +255,7 @@ func TestLivePage(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			document := strings.Replace(string(page), "</body>", "<script>{"+liveScript+"}</script></body>", 1)
+			document := strings.Replace(string(page), "</body>", "<script>{"+script+"}</script></body>", 1)
 			r.Body = io.NopCloser(strings.NewReader(document))
 			r.ContentLength = int64(len(document))
 			r.Header.Set("Content-Length", fmt.Sprint(len(document)))
@@ -254,22 +284,5 @@ func TestLivePage(t *testing.T) {
 	}
 	closeBrowser()
 	_ = cmd.Wait() // it was stopped
-	stop()
-	stopAgain()
-	if err := <-done; err != nil {
-		t.Errorf("live = %v after it was stopped", err)
-	}
-
-	var got map[string]any
-	if err := json.Unmarshal(body, &got); err != nil {
-		t.Fatalf("result %q: %v", body, err)
-	}
-	for name, want := range map[string]any{
-		"errors": []any{}, "open": []any{true, true}, "turns": "5", "paused": []any{true, "false"}, "menu": []any{true, true},
-		"rows": []any{2., 1.}, "hash": "", "midnight": []any{1., "true"}, "comparison": []any{false, true}, "restarted": []any{"true", false}, "lost": cfg.locale.Text.Disconnected, "total": total, "cost": cost,
-	} {
-		if fmt.Sprint(got[name]) != fmt.Sprint(want) {
-			t.Errorf("%s = %v, want %v", name, got[name], want)
-		}
-	}
+	return body
 }

@@ -13,6 +13,37 @@ type BadgeText struct {
 	Description string
 }
 
+// LimitText labels the usage limits of a live report.
+type LimitText struct {
+	Title        string
+	ShowInHeader string
+	Auto         string // the header shows the fullest limits
+
+	FiveHours string // names of windows
+	Daily     string
+	Weekly    string
+
+	HasReset       string // in place of a value from before a reset
+	ResetsFormat   string // %s is a time
+	ResetsInFormat string // %s is a duration
+	PaceFormat     string // %s is a time
+	AgoFormat      string // %s is a duration
+	NotUpdated     string // the last request for the limits failed
+	DaysFormat     string // %s is a number, as in the next two
+	HoursFormat    string
+	MinutesFormat  string
+
+	LogsNote       string // what the shares of projects come from
+	NoLocalUsage   string
+	NotifyFormat   string // %s is a percentage
+	On             string
+	Off            string
+	NoSystemAccess string // warnings stay inside the page
+	Unavailable    string
+	Loading        string
+	Details        string
+}
+
 // Text holds the labels of one language. Labels ending in "Format" contain one
 // %s verb.
 type Text struct {
@@ -97,6 +128,8 @@ type Text struct {
 	NeedsScript     string
 
 	Day Noun
+
+	Limits LimitText
 
 	BadgeTexts map[persona.Badge]BadgeText
 	Cards      CardText `json:"-"`
@@ -191,7 +224,33 @@ var english = &Locale{
 		CardScope:       "The cards cover the whole report, whatever the filters.",
 		NeedsScript:     "The charts, tables, and filters need JavaScript.",
 		Day:             Noun{"day", "days"},
-		Cards:           englishCards,
+		Limits: LimitText{
+			Title:          "Usage limits",
+			ShowInHeader:   "Show in header",
+			Auto:           "Auto",
+			FiveHours:      "5h",
+			Daily:          "Daily",
+			Weekly:         "Weekly",
+			HasReset:       "reset",
+			ResetsFormat:   "Resets %s",
+			ResetsInFormat: "Resets in %s",
+			PaceFormat:     "At this pace full %s",
+			AgoFormat:      "%s ago",
+			DaysFormat:     "%sd",
+			HoursFormat:    "%sh",
+			MinutesFormat:  "%sm",
+			LogsNote:       "From the logs of this computer",
+			NoLocalUsage:   "Nothing used on this computer",
+			NotifyFormat:   "Notify at %s",
+			On:             "On",
+			Off:            "Off",
+			NoSystemAccess: "no system access",
+			Unavailable:    "Could not be read",
+			NotUpdated:     "Not updated",
+			Loading:        "Reading limits…",
+			Details:        "Details",
+		},
+		Cards: englishCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
 			persona.CacheAlchemist:   {"Cache Alchemist", "At least 90% of context came from the cache."},
 			persona.ContextHoarder:   {"Context Hoarder", "At least 25% of turns carried 200k+ tokens."},
@@ -286,7 +345,33 @@ var turkish = &Locale{
 		CardScope:       "Kartlar filtrelerden bağımsız olarak raporun tamamını kapsar.",
 		NeedsScript:     "Grafikler, tablolar ve filtreler için JavaScript gerekir.",
 		Day:             Noun{"gün", "gün"},
-		Cards:           turkishCards,
+		Limits: LimitText{
+			Title:          "Kullanım limitleri",
+			ShowInHeader:   "Başlıkta göster",
+			Auto:           "Otomatik",
+			FiveHours:      "5 sa",
+			Daily:          "Günlük",
+			Weekly:         "Haftalık",
+			HasReset:       "sıfırlandı",
+			ResetsFormat:   "Sıfırlanma: %s",
+			ResetsInFormat: "%s sonra sıfırlanır",
+			PaceFormat:     "Bu hızla dolma: %s",
+			AgoFormat:      "%s önce",
+			DaysFormat:     "%sg",
+			HoursFormat:    "%ssa",
+			MinutesFormat:  "%sdk",
+			LogsNote:       "Bu bilgisayarın kayıtlarından",
+			NoLocalUsage:   "Bu bilgisayarda kullanım yok",
+			NotifyFormat:   "%s dolunca bildir",
+			On:             "Açık",
+			Off:            "Kapalı",
+			NoSystemAccess: "sistem izni yok",
+			Unavailable:    "Okunamadı",
+			NotUpdated:     "Güncellenemedi",
+			Loading:        "Limitler okunuyor…",
+			Details:        "Ayrıntılar",
+		},
+		Cards: turkishCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
 			persona.CacheAlchemist:   {"Önbellek Simyacısı", "Bağlamın en az %90'ı önbellekten geldi."},
 			persona.ContextHoarder:   {"Bağlam İstifçisi", "Turların en az %25'i 200 binden fazla token taşıdı."},
@@ -304,6 +389,8 @@ var turkish = &Locale{
 //     in Wikipedia, masculine in Wîkîferheng
 //   - the wordplay in the badge names
 //   - apostrophes before endings, as in "API'yê"
+//   - the phrases of the usage limits, "Bixweber" (Auto), and "Hûrgulî"
+//     (Details); the units of durations are those of CLDR
 var kurmanji = &Locale{
 	Code:    "kmr",
 	decimal: ",", group: ".",
@@ -388,7 +475,33 @@ var kurmanji = &Locale{
 		CardScope:       "Kart bêyî parzûnan tevahiya raporê digirin.",
 		NeedsScript:     "Ji bo grafîk, tablo û parzûnan JavaScript pêwîst e.",
 		Day:             Noun{"roj", "roj"},
-		Cards:           kurmanjiCards,
+		Limits: LimitText{
+			Title:          "Sînorên bikaranînê",
+			ShowInHeader:   "Di sernavê de nîşan bide",
+			Auto:           "Bixweber",
+			FiveHours:      "5 st",
+			Daily:          "Rojane",
+			Weekly:         "Heftane",
+			HasReset:       "nûbûyî",
+			ResetsFormat:   "Nû dibe: %s",
+			ResetsInFormat: "Piştî %s nû dibe",
+			PaceFormat:     "Bi vê lezê tije dibe: %s",
+			AgoFormat:      "Berî %s",
+			DaysFormat:     "%sr",
+			HoursFormat:    "%sst",
+			MinutesFormat:  "%sd",
+			LogsNote:       "Ji tomarên vê komputerê",
+			NoLocalUsage:   "Li vê komputerê bikaranîn tune",
+			NotifyFormat:   "Li %s agahdar bike",
+			On:             "Vekirî",
+			Off:            "Girtî",
+			NoSystemAccess: "destûra pergalê tune",
+			Unavailable:    "Nehat xwendin",
+			NotUpdated:     "Nehat nûvekirin",
+			Loading:        "Sînor tên xwendin…",
+			Details:        "Hûrgulî",
+		},
+		Cards: kurmanjiCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
 			persona.CacheAlchemist:   {"Kîmyagerê Pêşbîrê", "Herî kêm %90 ji kontekstê ji pêşbîrê hat."},
 			persona.ContextHoarder:   {"Embarkerê Kontekstê", "Herî kêm %25 ji geran ji 200k tokenan zêdetir bûn."},
@@ -406,6 +519,7 @@ var kurmanji = &Locale{
 //   - CacheHit "لێدان": only in WordPress; CacheMisses and Turn: no source found
 //   - the wordplay in the badge names
 //   - Latin digits: CLDR prefers Arabic ones for ckb
+//   - the phrases of the usage limits; CLDR has no Sorani units of durations
 var sorani = &Locale{
 	Code:    "ckb",
 	RTL:     true,
@@ -491,7 +605,33 @@ var sorani = &Locale{
 		CardScope:       "کارتەکان هەموو ڕاپۆرتەکە دەگرنەوە، بەبێ پاڵاوتنەکان.",
 		NeedsScript:     "هێڵکاری، خشتە و پاڵاوتنەکان پێویستیان بە جاڤاسکریپتە.",
 		Day:             Noun{"ڕۆژ", "ڕۆژ"},
-		Cards:           soraniCards,
+		Limits: LimitText{
+			Title:          "سنوورەکانی بەکارهێنان",
+			ShowInHeader:   "لە سەرپەڕە پیشانی بدە",
+			Auto:           "خۆکار",
+			FiveHours:      "\u20665\u2069 کاتژمێر",
+			Daily:          "ڕۆژانە",
+			Weekly:         "هەفتانە",
+			HasReset:       "نوێبووەوە",
+			ResetsFormat:   "نوێ دەبێتەوە: %s",
+			ResetsInFormat: "دوای %s نوێ دەبێتەوە",
+			PaceFormat:     "بەم خێراییە پڕ دەبێتەوە: %s",
+			AgoFormat:      "پێش %s",
+			DaysFormat:     "%s ڕۆژ",
+			HoursFormat:    "%s کاتژمێر",
+			MinutesFormat:  "%s خولەک",
+			LogsNote:       "لە تۆمارەکانی ئەم کۆمپیوتەرەوە",
+			NoLocalUsage:   "لەم کۆمپیوتەرەدا بەکارهێنان نییە",
+			NotifyFormat:   "لە %s ئاگادارم بکەرەوە",
+			On:             "چالاک",
+			Off:            "ناچالاک",
+			NoSystemAccess: "ڕێپێدانی سیستەم نییە",
+			Unavailable:    "نەخوێندرایەوە",
+			NotUpdated:     "بەڕۆژ نەکرایەوە",
+			Loading:        "سنوورەکان دەخوێندرێنەوە…",
+			Details:        "وردەکاری",
+		},
+		Cards: soraniCards,
 		BadgeTexts: map[persona.Badge]BadgeText{
 			persona.CacheAlchemist:   {"کیمیاگەری حەشارگە", "لانیکەم \u206690%\u2069 لە کۆنتێکست لە حەشارگەوە هات."},
 			persona.ContextHoarder:   {"کۆکەرەوەی کۆنتێکست", "لانیکەم \u206625%\u2069 لە گەڕەکان زیاتر لە \u2066200k\u2069 تۆکنیان هەبوو."},

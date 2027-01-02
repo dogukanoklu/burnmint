@@ -16,7 +16,7 @@ import (
 
 func TestLocalesAreComplete(t *testing.T) {
 	for _, l := range locales {
-		for _, text := range []reflect.Value{reflect.ValueOf(l.Text), reflect.ValueOf(l.Text.Cards)} {
+		for _, text := range []reflect.Value{reflect.ValueOf(l.Text), reflect.ValueOf(l.Text.Cards), reflect.ValueOf(l.Text.Limits)} {
 			for i := range text.NumField() {
 				name, value := text.Type().Field(i).Name, text.Field(i)
 				if value.IsZero() {

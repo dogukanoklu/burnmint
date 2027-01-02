@@ -30,7 +30,8 @@ func init() {
 
 // Provider reads Antigravity conversations.
 type Provider struct {
-	root string
+	root  string
+	tools limitTools
 }
 
 // New returns a Provider that reads the application folders under root. An

@@ -1135,4 +1135,11 @@
   readHash();
   render();
   if ($('live')) follow();
+  // The meter of the usage limits exists only in a live report that asks for them.
+  if ($('limits')) {
+    followLimits({
+      data, T, F, h, s, isolate, number, folder, isoDay, dayOf, clock,
+      turns: () => allTurns, // all of them, whatever the filters
+    });
+  }
 })();

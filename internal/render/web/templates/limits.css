@@ -1,0 +1,110 @@
+/* The usage limits of a live report: a meter in the header with the fullest
+   short and weekly window, the list of all of them, and a warning card. */
+[data-level] { --level: var(--mint); }
+[data-level="warn"] { --level: var(--amber); }
+[data-level="danger"] { --level: var(--danger); }
+
+.limit-track { position: relative; display: block; height: 4px; background: var(--border-strong); border-radius: var(--pill); }
+.limit-track i { display: block; height: 100%; background: var(--level); border-radius: var(--pill); transition: width 300ms ease; }
+/* How much of the window has passed. */
+.limit-track u { position: absolute; inset-block: -2px; width: 1px; background: var(--text); opacity: .7; }
+
+.bar .page > .limits { display: inline-grid; grid-template-columns: auto auto 40px auto auto; align-content: center; align-items: center; gap: 0 8px; margin-inline-start: auto; font: 500 11px/13px var(--mono); color: var(--muted); text-align: start; }
+.bar .page > .limits ~ .actions { margin-inline-start: -16px; }
+/* The meter needs room: the period and the filters become one toolbar, and the
+   dates of the period stay in its popover. */
+.bar .page > .limits:not([hidden]) ~ .actions { gap: 6px; }
+.bar .page:has(> .limits:not([hidden])) .range-days { display: none; }
+.bar .page > .limits:not([hidden]) ~ .actions #range { margin-inline-end: -7px; border-start-end-radius: 0; border-end-end-radius: 0; }
+.bar .page > .limits:not([hidden]) ~ .actions #filters { border-start-start-radius: 0; border-end-start-radius: 0; }
+.limit-slot { display: contents; }
+.limits .limit-name { grid-column: 1; color: var(--text); }
+.limits .limit-window { grid-column: 2; }
+.limits .limit-track { grid-column: 3; }
+.limits b { grid-column: 4; min-width: 4ch; color: var(--text); font-weight: 600; text-align: end; }
+.limits .limit-others { grid-column: 5; padding: 0 5px; line-height: 16px; background: var(--raised); border-radius: var(--pill); }
+.limit-slot:is([data-level="warn"], [data-level="danger"]) b, .limit-others:is([data-level="warn"], [data-level="danger"]) { color: var(--level); }
+.limits-note { grid-column: 1 / -1; font-family: var(--sans); }
+
+.limits-popover { width: 360px; max-width: calc(100vw - 16px); padding: 0; }
+.limits-popover section { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.limits-popover section:last-child { border-bottom: 0; }
+.limit-option { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
+.limits-popover .limit-option { padding-block: 6px; }
+.limit-option .control { margin-inline-end: -8px; background: none; border-color: transparent; }
+.limit-option .control[aria-pressed="true"] .dot { box-shadow: 0 0 0 3px var(--mint-dim); }
+.limit-option .control[aria-pressed="false"] { color: var(--muted); }
+.limit-option .control[aria-pressed="false"] .dot { background: var(--muted); }
+
+.limit-head, .limit-line > .limit-row { border-radius: var(--control); transition: background var(--ease); }
+.limit-head { display: flex; justify-content: space-between; gap: 12px; width: calc(100% + 12px); margin-inline: -6px; padding-inline: 6px; font-size: 13px; font-weight: 600; line-height: 26px; text-align: start; }
+.limit-head:hover { background: var(--hover); }
+.limit-head small { color: var(--muted); font: 400 11px/26px var(--mono); }
+
+.limit-line { display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: start; margin-inline: -6px; border-radius: var(--control); transition: background var(--ease); }
+.limit-row { display: grid; grid-template-columns: minmax(48px, max-content) minmax(40px, 1fr) 4ch minmax(8ch, max-content); align-items: center; gap: 8px; width: 100%; padding-inline: 6px; font: 12px/24px var(--mono); text-align: start; }
+.limit-row > span { color: var(--muted); }
+.limit-row[aria-pressed="true"] > .limit-window { color: var(--text); }
+.limit-row b, .limit-row .limit-left { text-align: end; white-space: nowrap; }
+.limit-row[data-level="warn"] b, .limit-row[data-level="danger"] b { color: var(--level); }
+.limit-row .limit-pace { grid-column: 2 / -1; margin-top: -6px; font-size: 11px; line-height: 16px; text-align: end; }
+/* Hovering the row marks the whole line, as selecting does; the "i" does not. */
+.limit-line:has(> .limit-row:hover) { background: var(--hover); }
+.limit-line.on { background: var(--raised); }
+.limit-line.on:has(+ .limit-line.on) { border-end-start-radius: 0; border-end-end-radius: 0; }
+.limit-line.on + .limit-line.on { border-start-start-radius: 0; border-start-end-radius: 0; }
+
+.limit-info { display: grid; place-items: center; width: 20px; height: 24px; color: var(--muted); opacity: .55; border-radius: 4px; transition: opacity var(--ease), color var(--ease); }
+.limit-info:hover, .limit-info[aria-expanded="true"] { color: var(--text); opacity: 1; }
+.limit-info .icon { width: 13px; height: 13px; }
+.limit-details { grid-column: 1 / -1; margin: 0 6px; padding: 6px 0 8px; border-top: 1px solid var(--border); color: var(--muted); font: 11px/18px var(--mono); }
+.limit-details div { display: flex; justify-content: space-between; gap: 12px; }
+.limit-details span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.limit-details b { color: var(--text); font-weight: 400; }
+.limit-details .limit-label::first-letter, .limit-message::first-letter { text-transform: uppercase; }
+.limit-message { color: var(--muted); font: 12px/22px var(--mono); }
+.limit-stale .limit-track, .limit-stale .limit-row b, .limit-slot.outdated :is(.limit-track, b) { opacity: .45; }
+
+/* The card stands in for a notification of the system. */
+.toast { position: fixed; z-index: 6; inset: auto; inset-block-end: 16px; inset-inline-end: 16px; width: 280px; padding: 10px 12px 12px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--card); box-shadow: 0 8px 24px rgb(0 0 0 / 50%); opacity: 0; visibility: hidden; transform: translateX(24px); transition: opacity var(--ease), visibility var(--ease), transform 0s 150ms; }
+.toast.shown { opacity: 1; visibility: visible; transform: none; transition: opacity 200ms ease-out, transform 200ms ease-out; }
+[dir="rtl"] .toast:not(.shown) { transform: translateX(-24px); }
+.toast > div + div { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.toast .limit-what { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.toast .dot { background: var(--level); }
+.toast b { margin-inline-start: auto; color: var(--level); font-family: var(--mono); }
+.toast .control { width: 24px; height: 24px; margin-inline-end: -4px; color: var(--muted); }
+.toast .limit-track { margin-block: 8px; }
+.toast small { display: block; color: var(--muted); font: 11px/16px var(--mono); }
+
+/* Set by the script if the header is too full, as it is in languages with long
+   words: the bars of the meter and the name of the cards give way. */
+.bar .page.tight { gap: 10px; }
+.bar .page.tight > .tabs button { padding: 0 8px; }
+.bar .page.tight > .tabs [aria-selected="true"]::after { inset-inline: 8px; }
+.bar .page.tight > .limits { grid-template-columns: auto auto 0 auto auto; column-gap: 6px; }
+.bar .page.tight .limit-track { visibility: hidden; }
+.bar .page.tight > .actions { flex: none; }
+.bar .page.tight > .limits ~ .actions { margin-inline-start: -4px; }
+.bar .page.tight > .actions .wide-only { display: none; }
+.bar .page.tight > .actions .share { justify-content: center; width: 32px; padding: 0; }
+/* If that is not enough, the meter takes a row of its own. */
+.bar .page.stacked { flex-wrap: wrap; row-gap: 0; height: auto; }
+.bar .page.stacked > .brand { padding-block: 14px; }
+.bar .page.stacked > .tabs { height: 60px; }
+.bar .page.stacked > .limits { order: 1; width: 100%; height: 38px; margin-bottom: 6px; grid-template-columns: auto auto 40px auto auto; justify-content: end; }
+.bar .page.stacked .limit-track { visibility: visible; }
+.bar .page.stacked > .limits ~ .actions { margin-inline-start: auto; }
+
+@media (max-width: 1000px) {
+  .bar .page:has(> .limits) { row-gap: 0; }
+  .bar .page > .limits ~ .actions { margin-inline-start: 0; }
+}
+@media (max-width: 600px) {
+  .bar .page > .limits { order: 1; width: 100%; height: 38px; margin-top: 4px; grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
+  .bar .page > .limits ~ .actions { margin-inline-start: auto; }
+  .bar .page:has(> .limits) > .tabs { order: 2; }
+}
+@media print {
+  .bar .page > .limits, .toast { display: none; }
+}

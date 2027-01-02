@@ -36,6 +36,7 @@ type reportView struct {
 	SavedLabel                  string
 
 	Live     bool
+	Limits   bool // the live report shows the usage limits
 	Partial  bool
 	Badges   []reportBadge
 	NoBadges bool // none is earned
@@ -117,11 +118,16 @@ func ReportHTML(w io.Writer, d Data) error {
 	if err != nil {
 		return err
 	}
-	style, err := assets("base.css", "report.css", "gallery.css")
+	styles, scripts := []string{"base.css", "report.css", "gallery.css"}, []string{"controls.js", "report.js", "gallery.js"}
+	withLimits := d.Live != nil && d.Live.Limits
+	if withLimits {
+		styles, scripts = append(styles, "limits.css"), append([]string{"limits.js"}, scripts...)
+	}
+	style, err := assets(styles...)
 	if err != nil {
 		return err
 	}
-	script, err := assets("controls.js", "report.js", "gallery.js")
+	script, err := assets(scripts...)
 	if err != nil {
 		return err
 	}
@@ -143,6 +149,7 @@ func ReportHTML(w io.Writer, d Data) error {
 		SavedLabel: text.CacheSaved,
 
 		Live:    d.Live != nil,
+		Limits:  withLimits,
 		Partial: sum.Cost.Partial(),
 		Data:    d.reportData(),
 		Gallery: d.gallery(cards, nil),

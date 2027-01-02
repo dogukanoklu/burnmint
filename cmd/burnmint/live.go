@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/limits"
 	"github.com/dogukanoklu/burnmint/internal/live"
 	"github.com/dogukanoklu/burnmint/internal/model"
 	"github.com/dogukanoklu/burnmint/internal/provider"
@@ -51,6 +52,12 @@ func (a *app) live(ctx context.Context) error {
 		return err
 	}
 	defer server.Close()
+	sources, unchosen := a.liveLimits()
+	if len(sources) > 0 {
+		tracker := limits.NewTracker(sources)
+		tracker.Warn = func(title string, err error) { fmt.Fprintf(a.stderr, "burnmint: %s: %v\n", title, err) }
+		server.FollowLimits(tracker, projectOnly || a.model != "" || !a.since.IsZero())
+	}
 	if a.progress {
 		fmt.Fprintln(a.stderr, "Reading logs...")
 	}
@@ -65,6 +72,12 @@ func (a *app) live(ctx context.Context) error {
 	debug.FreeOSMemory() // reading all logs once needs far more than following them
 
 	fmt.Fprintf(a.stdout, "Live report at %s\nOnly this computer can open it. Press Ctrl+C to stop.\n", server.URL())
+	if len(sources) > 0 {
+		fmt.Fprintf(a.stdout, "Usage limits come from %s, which contact their vendors for them.\n", titles(sources))
+	}
+	if unchosen {
+		fmt.Fprintln(a.stdout, limitsHint)
+	}
 	if a.open {
 		if err := openTarget(server.URL()); err != nil {
 			fmt.Fprintf(a.stderr, "burnmint: %v\n", err) // the address still works

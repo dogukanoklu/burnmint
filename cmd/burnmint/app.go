@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/limits"
 	"github.com/dogukanoklu/burnmint/internal/model"
 	"github.com/dogukanoklu/burnmint/internal/pricing"
 	"github.com/dogukanoklu/burnmint/internal/provider"
@@ -35,6 +36,9 @@ type app struct {
 	term      *term.Renderer
 	progress  bool   // announce slow steps on stderr
 	settings  string // path of the settings; empty for the default
+	// limiters replaces the tools that tell their limits; nil for those of the
+	// selected providers.
+	limiters []limits.Source
 }
 
 func (a *app) run(ctx context.Context) error {
@@ -66,6 +70,8 @@ func (a *app) run(ctx context.Context) error {
 		return a.listTools()
 	case "window":
 		return a.showWindow(now.Add(-time.Duration(a.hours * float64(time.Hour))))
+	case "limits":
+		return a.showLimits(ctx)
 	case "today":
 		return a.showDays("last 24 hours", now.Add(-24*time.Hour))
 	case "week":

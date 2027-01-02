@@ -30,6 +30,10 @@ var ErrDamaged = errors.New("damaged settings")
 // Settings holds the saved preferences. Zero values are not set.
 type Settings struct {
 	Ports []int `json:"port,omitempty"` // for the live report, in the order to try
+	// Limits lets the live report run the tools to show their usage limits. It is
+	// off by default, as the tools contact their vendors for it. Nil means that
+	// the user has not chosen yet.
+	Limits *bool `json:"limits,omitempty"`
 }
 
 // DefaultPath returns the path of the settings file.

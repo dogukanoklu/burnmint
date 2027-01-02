@@ -18,6 +18,8 @@ type setting struct {
 	set  func(s *settings.Settings, value string) error // an empty value restores the default
 	// show returns the value in effect and whether the user chose it.
 	show func(s settings.Settings) (value string, saved bool)
+	// example is the value that the hint on changing the setting names.
+	example func(value string) string
 }
 
 var configurable = []setting{
@@ -34,6 +36,36 @@ var configurable = []setting{
 				return settings.FormatPorts(settings.DefaultPorts), false
 			}
 			return settings.FormatPorts(s.Ports), true
+		},
+		func(value string) string { return value }},
+	{"limits",
+		func(s *settings.Settings, value string) error {
+			switch strings.ToLower(value) {
+			case "on":
+				s.Limits = new(true)
+			case "off":
+				s.Limits = new(false)
+			case "":
+				s.Limits = nil
+			default:
+				return errors.New("must be on or off")
+			}
+			return nil
+		},
+		func(s settings.Settings) (string, bool) {
+			if s.Limits == nil {
+				return "off", false
+			}
+			if *s.Limits {
+				return "on", true
+			}
+			return "off", true
+		},
+		func(value string) string {
+			if value == "on" {
+				return "off"
+			}
+			return "on"
 		}},
 }
 
@@ -125,7 +157,7 @@ func (a *app) configure() error {
 		if chosen {
 			note = ""
 		}
-		fmt.Fprintf(a.stdout, "%s = %s%s\n  Change:  burnmint config set %s %s\n", s.name, value, note, s.name, value)
+		fmt.Fprintf(a.stdout, "%s = %s%s\n  Change:  burnmint config set %s %s\n", s.name, value, note, s.name, s.example(value))
 		if chosen {
 			fmt.Fprintf(a.stdout, "  Default: burnmint config unset %s\n", s.name)
 		}

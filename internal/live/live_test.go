@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/dogukanoklu/burnmint/internal/analytics"
+	"github.com/dogukanoklu/burnmint/internal/limits"
 	"github.com/dogukanoklu/burnmint/internal/model"
 	"github.com/dogukanoklu/burnmint/internal/pricing"
 	"github.com/dogukanoklu/burnmint/internal/provider"
@@ -227,6 +228,63 @@ func TestServer(t *testing.T) {
 	cancel()
 	if err := <-done; err != nil {
 		t.Errorf("Serve = %v after it was canceled", err)
+	}
+}
+
+// limiterFunc is a provider.Limiter for tests.
+type limiterFunc func(context.Context) ([]model.LimitPool, error)
+
+func (f limiterFunc) Limits(ctx context.Context) ([]model.LimitPool, error) { return f(ctx) }
+
+func TestServerLimits(t *testing.T) {
+	l := newLogs()
+	l.set("a", 1)
+	var asked atomic.Int64
+	stopped := make(chan struct{})
+	tracker := limits.NewTracker([]limits.Source{{Name: "fake", Title: "Fake", Limiter: limiterFunc(func(ctx context.Context) ([]model.LimitPool, error) {
+		asked.Add(1)
+		<-ctx.Done() // a tool that does not answer
+		close(stopped)
+		return nil, ctx.Err()
+	})}})
+	s, err := Listen(l.store(), time.Second, []int{0}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.FollowLimits(tracker, true) // as with --since
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- s.Serve(ctx) }()
+
+	get := func(query string) (int, string) {
+		t.Helper()
+		response, err := http.Get(s.URL() + "limits" + query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		body, err := io.ReadAll(response.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return response.StatusCode, string(body)
+	}
+	if code, _ := get("?run=old"); code != http.StatusConflict || asked.Load() != 0 {
+		t.Errorf("page of another run: status %d after %d requests, want 409 after none", code, asked.Load())
+	}
+	// The page does not wait for the tools.
+	if code, body := get("?run=" + s.run); code != http.StatusOK || !strings.Contains(body, `"Pending":true,"Filtered":true`) {
+		t.Errorf("limits: status %d, %s", code, body)
+	}
+
+	cancel()
+	if err := <-done; err != nil {
+		t.Errorf("Serve = %v after it was canceled", err)
+	}
+	select {
+	case <-stopped:
+	default:
+		t.Error("a tool outlived the server")
 	}
 }
 

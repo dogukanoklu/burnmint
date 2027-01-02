@@ -21,6 +21,9 @@
     <button type="button" role="tab" id="tab-activity" data-view="activity" aria-controls="activity-view" aria-selected="false" tabindex="-1">{{.Text.Activity}}</button>
     <button type="button" role="tab" id="tab-cache" data-view="cache" aria-controls="cache-view" aria-selected="false" tabindex="-1">{{.Text.CacheContext}}</button>
   </div>
+  {{- if .Limits}}
+  <button type="button" class="control limits" id="limits" popovertarget="limits-popover" aria-haspopup="dialog" aria-expanded="false" aria-label="{{.Text.Limits.Title}}" hidden></button>
+  {{- end}}
   <form class="actions" id="controls">
   <button type="button" class="control dropdown" id="range" aria-haspopup="dialog" aria-expanded="false">{{template "icon-calendar"}}<span class="value-label">{{.Period}}</span><span class="range-days" id="range-days"></span>{{template "icon-chevron"}}</button>
   <div class="popover calendar-popover" id="range-popover" popover role="dialog" aria-label="{{.Text.Period}}">
@@ -160,6 +163,10 @@
   <a class="source" href="https://github.com/dogukanoklu/burnmint" target="_blank" rel="noopener noreferrer" dir="ltr">github.com/dogukanoklu/burnmint{{template "icon-external"}}</a>
   <p class="notes"><span id="generated">{{printf (or (and .Live .Text.UpdatedFormat) .Text.GeneratedFormat) .Generated}}</span><br>{{.Text.EstimateNote}}<span id="partial"{{if not .Partial}} hidden{{end}}> {{.Text.PartialNote}}</span></p>
 </div></footer>
+{{- if .Limits}}
+<div class="popover limits-popover" id="limits-popover" popover role="dialog" aria-label="{{.Text.Limits.Title}}" data-close="{{.Gallery.T.Close}}"></div>
+<div class="toast" id="limits-toast" role="status"></div>
+{{- end}}
 <dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
   <div class="drawer-bar">
     <button type="button" class="control square plain" id="drawer-previous">{{template "icon-previous"}}</button>

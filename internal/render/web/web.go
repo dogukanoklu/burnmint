@@ -50,6 +50,7 @@ type Live struct {
 	Version  int64         // of the sessions
 	Interval time.Duration // between two requests for changes
 	Keys     []int         // identify the sessions, in the same order
+	Limits   bool          // the page also shows the usage limits
 }
 
 // source names the tools of the report. Cards always showed the identifier of

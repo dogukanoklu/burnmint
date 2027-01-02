@@ -25,7 +25,8 @@ func init() {
 
 // Provider reads Claude Code session logs.
 type Provider struct {
-	root string
+	root  string
+	tools limitTools
 }
 
 // New returns a Provider that reads logs under root. An empty root selects

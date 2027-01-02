@@ -34,6 +34,7 @@ type config struct {
 	hours        float64
 	interval     time.Duration
 	ports        []int // for the live report; empty to use the settings
+	limits       *bool // in the live report; nil to use the settings
 	alertCost    float64
 	alertContext int64
 	prices       string
@@ -93,8 +94,10 @@ var commands = []command{
 	{"watch", "Follow the most recent session live", groupUsage, nil,
 		[]string{"burnmint watch --alert-cost 50 --alert-ctx 250000"}},
 	{"live", "Show the HTML report in a browser and keep it up to date", groupUsage, nil,
-		[]string{"burnmint live --open", "burnmint live --open --since 30d -i 10", "burnmint live --port 9000"}},
+		[]string{"burnmint live --open", "burnmint live --open --limits", "burnmint live --open --since 30d -i 10", "burnmint live --port 9000"}},
 	{"window", "Show a rolling usage window", groupPeriods, viewFormats, []string{"burnmint window --hours 5"}},
+	{"limits", "Show subscription limits, asking claude and agy online", groupPeriods, viewFormats,
+		[]string{"burnmint limits", "burnmint limits --provider claude --json"}},
 	{"today", "Show daily usage for the last 24 hours", groupPeriods, listFormats, []string{"burnmint today"}},
 	{"week", "Show daily usage for the last 7 days", groupPeriods, listFormats,
 		[]string{"burnmint week --model opus -f json"}},
@@ -140,13 +143,17 @@ type option struct {
 }
 
 func (o option) appliesTo(command string) bool {
-	return len(o.commands) == 0 || slices.Contains(o.commands, command)
+	if len(o.commands) > 0 {
+		return slices.Contains(o.commands, command)
+	}
+	// The limits are those of the account, so nothing about logs applies.
+	return command != "limits" || slices.Contains([]string{"provider", "no-color", "help"}, o.name)
 }
 
 var (
 	fileCommands = []string{"mintmark", "report"}
 	pageCommands = append(slices.Clone(fileCommands), "live")
-	dataCommands = []string{"latest", "sessions", "projects", "tools", "window", "today", "week", "all"}
+	dataCommands = []string{"latest", "sessions", "projects", "tools", "window", "today", "week", "all", "limits"}
 	csvCommands  = []string{"sessions", "projects", "tools", "today", "week", "all"}
 )
 
@@ -236,6 +243,14 @@ var options = []option{
 		func(fs *flag.FlagSet, name string, c *config) {
 			fs.Func(name, "", func(s string) (err error) {
 				c.ports, err = settings.ParsePorts(s)
+				return err
+			})
+		}},
+	{"limits", "", "", "Show the usage limits of the subscriptions, by running claude and agy, which contact their vendors (default: see 'burnmint config')", []string{"live"},
+		func(fs *flag.FlagSet, name string, c *config) {
+			fs.BoolFunc(name, "", func(s string) error {
+				on, err := strconv.ParseBool(s)
+				c.limits = &on
 				return err
 			})
 		}},
@@ -436,6 +451,9 @@ func parseArgs(args []string) (config, error) {
 		for _, o := range options {
 			if (o.name == f.Name || o.short == f.Name) && !o.appliesTo(cmd.name) && misplaced == nil {
 				misplaced = fmt.Errorf("--%s is not supported by %q, only by %s", o.name, cmd.name, strings.Join(o.commands, ", "))
+				if len(o.commands) == 0 {
+					misplaced = fmt.Errorf("--%s is not supported by %q, as limits are not read from logs", o.name, cmd.name)
+				}
 			}
 		}
 	})
