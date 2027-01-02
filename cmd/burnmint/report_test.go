@@ -245,6 +245,16 @@ try {
   out.legend = text('#usage-legend > span');
   const grooves = all('#edge i').map(i => i.className);
   out.edge = [grooves.length, ...grooves.slice(-7)];
+
+  // The footer covers the same days whatever the period, and tells of a day.
+  visit('#from=2026-03-06&to=2026-03-07');
+  out.edgeKept = all('#edge i').map(i => i.className).join() === grooves.join();
+  const last = $('#edge').lastElementChild.getBoundingClientRect();
+  $('#edge').dispatchEvent(new PointerEvent('pointermove', { clientX: last.x + 1, bubbles: true }));
+  out.card = [$('.edge-card').classList.contains('shown'), $('.edge-card .edge-note').textContent];
+  $('#edge').dispatchEvent(new PointerEvent('pointerleave'));
+  out.cardLeft = $('.edge-card').classList.contains('shown');
+  visit('#from=2026-03-01');
   visit('#from=2026-03-01&view=activity');
   check();
   out.streaks = text('#activity dd').slice(0, 3);
@@ -385,7 +395,8 @@ func TestReportPage(t *testing.T) {
 				"streaksDays": []int{1, 1, 1, 0, 0, 1, 2, 0}, "series": []string{"s0", "s1", "s2", "s3"},
 				"legend":   []string{"claude-sonnet-5-6", "claude-opus-5-6", "gemini-3.8-flash", l.Text.Cards.Others},
 				"calendar": []int{53 * 7, 6}, "levels": []string{"h1", "h4", "h0", "h0", "h1", "h1", "h0"},
-				"edge":  []any{120, "h4", "h1", "h4", "h0", "h0", "h1", "h1"},
+				"edge":     []any{120, "h4", "h1", "h4", "h0", "h0", "h1", "h1"},
+				"edgeKept": true, "card": []any{true, "tide · " + l.Count(2, l.Text.Turn)}, "cardLeft": false,
 				"trend": []int{3 * 30, 5}, "hours": []int{7 * 24, 5}, "turnTicks": []string{}, "sources": []string{"Antigravity", "Claude Code"},
 				"unpriced": []string{l.Isolate("n/a"), l.Isolate("n/a"), l.Isolate("n/a")}, "misses": number(1),
 				"filters": map[string]string{

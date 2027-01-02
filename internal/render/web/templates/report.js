@@ -436,18 +436,89 @@
     $('calendar').replaceChildren(drawing(left + weeks * pitch, top + 7 * pitch, { class: 'calendar', 'aria-label': T.Activity }, parts));
   };
 
-  // The footer ends with the last active days, without numbers or tooltips,
-  // because the activity calendar has them.
-  const renderEdge = (turns, last) => {
-    const days = 120;
-    const tokens = new Array(days).fill(0);
-    for (const t of turns) {
-      const i = t.day - last + days - 1;
-      if (i >= 0 && i < days) tokens[i] += t.tokens;
-    }
-    const highest = Math.max(1, ...tokens);
-    $('edge').replaceChildren(...tokens.map(n => h('i', { class: `h${heatLevel(n, highest)}` })));
-  };
+  // The footer ends with the last active days, one groove per day, like the
+  // milled edge of a coin. Like the calendar, it follows the filters but the
+  // period, as it always covers the same number of days. Under the pointer the
+  // grooves swell, and a card tells of the day.
+  const renderEdge = (() => {
+    const DAYS = 120;
+    const RADIUS = 64; // pixels on each side of the pointer that swell
+    const row = $('edge');
+    const card = h('div', { class: 'edge-card', 'aria-hidden': 'true' });
+    document.body.append(card);
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let pointer = null; // from the left of the row
+    let frame = 0;
+
+    const grooves = () => [...row.children].filter(i => i.offsetWidth); // narrow screens hide some
+    const distance = i => Math.abs(i.offsetLeft + i.offsetWidth / 2 - pointer);
+    // Each groove covers a part of the way per frame, so the swell follows smoothly.
+    const swell = () => {
+      frame = 0;
+      for (const i of grooves()) {
+        const d = pointer === null ? RADIUS : distance(i);
+        const target = d < RADIUS ? ((1 + Math.cos(Math.PI * d / RADIUS)) / 2) ** 1.4 : 0;
+        let now = still.matches ? target : (i.swell || 0) + (target - (i.swell || 0)) * 0.26;
+        if (Math.abs(target - now) < 0.004) now = target;
+        else frame ||= requestAnimationFrame(swell);
+        i.swell = now;
+        i.style.setProperty('--swell', now.toFixed(3));
+      }
+    };
+
+    // The card stands over its groove and glides on to the next one.
+    const showCard = groove => {
+      const t = sum(groove.turns);
+      card.replaceChildren(h('div', { class: 'edge-day' }, longDay(groove.day)), ...(t.tokens ? [
+        h('div', { class: 'edge-figures' }, h('b', {}, short(t.tokens)), h('span', {}, cost(t))),
+        h('div', { class: 'edge-note' }, h('bdi', {}, cut(folder(ranked(groove.turns, turn => turn.session.project)[0].name), 24)), ` · ${count(t.turns, T.Turn)}`),
+      ] : [h('div', { class: 'edge-note' }, `${number(0)} ${T.Tokens}`)]));
+      const box = row.getBoundingClientRect();
+      const center = box.left + groove.offsetLeft + groove.offsetWidth / 2;
+      card.style.left = `${Math.max(8, Math.min(center - card.offsetWidth / 2, document.documentElement.clientWidth - card.offsetWidth - 8))}px`;
+      const above = box.top - card.offsetHeight - 6;
+      card.style.top = `${above >= 8 ? above : box.bottom + 6}px`;
+      card.classList.add('shown');
+    };
+
+    // point swells the grooves around x, or lets them rest if it is null.
+    const point = x => {
+      pointer = x;
+      row.querySelector('.on')?.classList.remove('on');
+      const nearest = x === null ? undefined : grooves().sort((a, b) => distance(a) - distance(b))[0];
+      if (nearest) {
+        nearest.classList.add('on');
+        showCard(nearest);
+      } else card.classList.remove('shown');
+      frame ||= requestAnimationFrame(swell);
+    };
+    const rest = () => { if (pointer !== null) point(null); };
+    const aim = event => point(event.clientX - row.getBoundingClientRect().left);
+    row.addEventListener('pointermove', aim);
+    row.addEventListener('pointerdown', aim);
+    row.addEventListener('pointerleave', rest);
+    // After a scroll, the browser knows a frame later whether the pointer is still
+    // on the row. A redraw of the page can scroll it too.
+    const recheck = () => requestAnimationFrame(() => {
+      if (pointer !== null) row.matches(':hover') ? point(pointer) : rest();
+    });
+    addEventListener('scroll', recheck, { passive: true });
+    addEventListener('resize', rest);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') rest(); });
+
+    return () => {
+      const turns = allTurns.filter(t => t.tokens > 0 && matches(t, { ...filters, from: '', to: '' }));
+      const first = (turns.reduce((day, t) => Math.max(day, t.day), 0) || today) - DAYS + 1;
+      const days = Array.from({ length: DAYS }, () => []);
+      for (const t of turns) if (t.day >= first) days[t.day - first].push(t);
+      const tokens = days.map(list => list.reduce((n, t) => n + t.tokens, 0));
+      const highest = Math.max(1, ...tokens);
+      // The grooves stay, so that a live update does not end the swell.
+      if (!row.children.length) row.append(...days.map(() => h('i')));
+      [...row.children].forEach((groove, i) => Object.assign(groove, { className: `h${heatLevel(tokens[i], highest)}`, day: first + i, turns: days[i] }));
+      if (pointer !== null) recheck(); // once the rest of the page is drawn
+    };
+  })();
 
   const niceStep = v => {
     const power = 10 ** Math.floor(Math.log10(v));
@@ -877,12 +948,12 @@
     const t = sum(turns);
     shown = [turns, t];
     renderControls();
+    renderEdge();
     $('no-matches').hidden = t.tokens > 0;
     for (const id of ['overview', 'sessions-view', 'activity-view', 'cache-view']) $(id).hidden = !t.tokens || id.replace('-view', '') !== view.name;
-    if (!t.tokens) { renderEdge([], today); drawer.close(); return; }
+    if (!t.tokens) { drawer.close(); return; }
 
     const active = [...new Set(turns.filter(turn => turn.tokens > 0).map(turn => turn.day))].sort((a, b) => a - b);
-    renderEdge(turns, active[active.length - 1]);
     rows = [...group(turns, turn => turn.session)].map(([session, list]) => {
       const total = sum(list);
       return {

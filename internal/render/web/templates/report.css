@@ -354,10 +354,29 @@ th[aria-sort="ascending"] button::after { content: "↑"; }
 .remark { padding: 8px 20px 20px; color: var(--muted); font-size: 13px; }
 
 body > footer .page { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 32px; padding-block: 0 32px; color: var(--muted); font-size: 13px; }
-/* The milled edge of a coin, with one groove per day. */
-.edge { display: flex; justify-content: space-between; width: 100%; height: 14px; margin-bottom: 12px; }
-.edge i { width: 2px; border-radius: 0 0 1px 1px; transition: background var(--ease); }
-.edge:empty { height: 1px; background: var(--border); }
+/* The milled edge of a coin, with one groove per day. The row is taller than the
+   grooves, so that they can swell under the pointer clear of the card, and the
+   negative margins leave them in their place. */
+.edge { position: relative; display: flex; justify-content: space-between; align-items: center; width: 100%; height: 34px; margin-block: -10px 2px; touch-action: pan-y; }
+.edge i {
+  --swell: 0; width: 2px; height: 14px; border-radius: 1px; pointer-events: none; transition: background var(--ease);
+  transform: scale(calc(1 + var(--swell) * .65), calc(1 + var(--swell) * 16 / 14)); filter: brightness(calc(1 + var(--swell) * .35));
+}
+/* Days without usage show in the swell too. */
+.edge i.h0 { background: color-mix(in srgb, var(--muted) calc(var(--swell) * 60%), #17191b); filter: none; }
+.edge i.on { filter: brightness(1.6); }
+.edge i.h0.on { background: var(--muted); filter: none; }
+.edge:empty { height: 1px; margin-block: 0 12px; background: var(--border); }
+.edge-card {
+  position: fixed; z-index: 5; width: max-content; max-width: 260px; padding: 8px 12px 9px; pointer-events: none; white-space: nowrap;
+  background: var(--raised); border: 1px solid var(--border-strong); border-radius: var(--inner); box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+  opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity var(--ease), transform var(--ease), visibility var(--ease);
+}
+.edge-card.shown { opacity: 1; visibility: visible; transform: none; transition: opacity var(--ease), transform var(--ease), left var(--ease); }
+.edge-day, .edge-note { overflow: hidden; color: var(--muted); font-size: 11px; line-height: 16px; text-overflow: ellipsis; }
+.edge-figures { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; min-width: 152px; margin-block: 2px; }
+.edge-figures b { font-size: 18px; line-height: 24px; font-variant-numeric: tabular-nums; }
+.edge-figures span { color: var(--amber); font: 600 13px var(--mono); }
 .maker { display: flex; align-items: center; gap: 8px; color: var(--text); }
 .maker span { color: var(--muted); font-size: 12px; }
 .notes { width: 100%; }
@@ -417,5 +436,5 @@ body > footer .page { display: flex; flex-wrap: wrap; justify-content: space-bet
 }
 @media print {
   .top { position: static; }
-  .search, .actions, .more, .tabs, .chips { display: none; }
+  .search, .actions, .more, .tabs, .chips, .edge-card { display: none; }
 }
