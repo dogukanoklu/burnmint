@@ -31,6 +31,7 @@ __pycache__/
 # Local configuration
 .env
 .claude/settings.local.json
+/.lab/
 
 # Editors and operating systems
 .idea/

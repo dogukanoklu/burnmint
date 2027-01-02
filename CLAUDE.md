@@ -27,3 +27,4 @@ golangci-lint run
 - Do not add third-party dependencies unless explicitly requested.
 - Do not modify default pricing rates without keeping `--prices <file.json>` override support intact.
 - Keep all code, comments, and CLI output in English.
+- When asked for a demo, prototype, or experiment, always follow `.claude/skills/lab-demo/SKILL.md` and isolate all files inside `.lab/<name>/`.
